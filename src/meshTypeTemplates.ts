@@ -1,4 +1,5 @@
 import type { EffectMeshParams, EffectMeshType } from './generators/effectMeshGenerator'
+import { NOCTAVIA_MESH_DEFAULT_PARAMS } from './noctaviaMeshDefaults'
 
 export const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'slash',
@@ -18,9 +19,15 @@ export const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'honeycombPlane',
   'honeycombRadialPlane',
   'honeycombSphere',
+  'feather',
+  'star',
+  'flatSpiral',
 ]
 
 const MESH_TYPE_TEMPLATE_PARAMS: Record<EffectMeshType, EffectMeshParams> = {
+  feather: NOCTAVIA_MESH_DEFAULT_PARAMS.feather!,
+  star: NOCTAVIA_MESH_DEFAULT_PARAMS.star!,
+  flatSpiral: NOCTAVIA_MESH_DEFAULT_PARAMS.flatSpiral!,
   slash: {
     divisions: 12,
     widthDivisions: 2,

@@ -7,6 +7,7 @@ import type {
   HoneycombUvMode,
 } from '../generators/effectMeshGenerator'
 import { uiText, type Language } from '../i18n'
+import { NOCTAVIA_MESH_DEFAULT_PARAMS } from '../noctaviaMeshDefaults'
 import './ControlPanel.css'
 
 const SLASH_DEFAULT_PARAMS: EffectMeshParams = {
@@ -371,6 +372,9 @@ const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'honeycombPlane',
   'honeycombRadialPlane',
   'honeycombSphere',
+  'feather',
+  'star',
+  'flatSpiral',
 ]
 
 type EffectControlKey =
@@ -443,6 +447,9 @@ const VISIBLE_EFFECT_CONTROLS: Record<EffectMeshType, readonly EffectControlKey[
     'waveHeight',
     'seed',
   ],
+  feather: ['curve', 'topCurve', 'spread', 'twist'],
+  star: ['waveCount', 'curve', 'topCurve', 'twist'],
+  flatSpiral: ['waveCount', 'taper', 'spread', 'topCurve'],
   spiral: ['curve', 'topCurve', 'taper'],
   burst: ['curve', 'topCurve', 'taper'],
 }
@@ -481,6 +488,9 @@ const VERTEX_ALPHA_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
   'honeycombPlane',
   'honeycombRadialPlane',
   'honeycombSphere',
+  'feather',
+  'star',
+  'flatSpiral',
 ])
 
 const DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
@@ -519,13 +529,19 @@ const HIDDEN_MIRROR_Z_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
 const MIRROR_Z_LABELED_AS_DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
   'arc',
   'flatRing',
+  'feather',
+  'star',
+  'flatSpiral',
 ])
 
 const CONTACT_URLS: Record<Language, string> = {
   ja: 'https://forms.gle/PBUeyRmNTppJL2EQ8',
   en: 'https://forms.gle/gXjDBKPhWy9H1Wft6',
 }
+// Noctavia edition: this is a personal fork. The link points to the original project
+// (credit), and the original author's contact form is hidden so reports don't reach them by mistake.
 const REPOSITORY_URL = 'https://github.com/big615big615/EffectMeshGenerator'
+const SHOW_ORIGINAL_CONTACT_FORM = false
 
 // Management controls: set to true when exposing recording/debug-only controls.
 const SHOW_MANAGEMENT_CONTROLS = false
@@ -537,7 +553,11 @@ const getVertexAlphaLabels = (meshType: EffectMeshType, t: (typeof uiText)[Langu
       return { first: t.vertexAlphaSideStart, second: t.vertexAlphaSideEnd }
     case 'flatRing':
     case 'honeycombRadialPlane':
+    case 'star':
+    case 'flatSpiral':
       return { first: t.vertexAlphaSideOuter, second: t.vertexAlphaSideInner }
+    case 'feather':
+      return { first: t.vertexAlphaSideTip, second: t.vertexAlphaSideBottom }
     case 'beamDome':
       return { first: t.vertexAlphaSideTip, second: t.vertexAlphaSideTail }
     default:
@@ -761,7 +781,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     meshType === 'sphere' || meshType === 'hemisphere' || meshType === 'zHemisphere'
   const isPlanarHoneycombMesh =
     meshType === 'honeycombPlane' || meshType === 'honeycombRadialPlane'
-  const isSizeLabelMesh = isSphericalMesh || isPlanarHoneycombMesh || meshType === 'honeycombSphere'
+  const isSizeLabelMesh =
+    isSphericalMesh ||
+    isPlanarHoneycombMesh ||
+    meshType === 'honeycombSphere' ||
+    meshType === 'star' ||
+    meshType === 'flatSpiral'
   const hidesThickness = isSphericalMesh || isPlanarHoneycombMesh || meshType === 'honeycombSphere'
   const showsWidthDivisions = meshType !== 'honeycombSphere' && meshType !== 'honeycombRadialPlane'
   const isHoneycombPlane = meshType === 'honeycombPlane'
@@ -803,14 +828,24 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       ? '16'
       : isPlanarHoneycombMesh
       ? '32'
-      : meshType === 'risingSpiralRibbon' || meshType === 'cylinderSpiralRibbon'
+      : meshType === 'risingSpiralRibbon' || meshType === 'cylinderSpiralRibbon' || meshType === 'flatSpiral'
       ? '128'
       : '64'
   const curveMin = meshType === 'openCylinder' ? '-1' : '0'
   const curveMax = meshType === 'openCylinder' ? '1' : '2'
-  const curveLabel = isPlanarHoneycombMesh ? t.honeycombYCurve : t.curve
+  const curveLabel = isPlanarHoneycombMesh
+    ? t.honeycombYCurve
+    : meshType === 'feather'
+      ? t.featherBend
+      : meshType === 'star'
+        ? t.starDepth
+        : t.curve
   const spreadLabel =
-    isHoneycombMesh
+    meshType === 'feather'
+      ? t.featherAsymmetry
+      : meshType === 'flatSpiral'
+        ? t.spiralDepth
+        : isHoneycombMesh
       ? t.honeycombGap
       : usesVerticalSpreadLabels
         ? t.spreadEnd
@@ -823,6 +858,14 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     setShowMeshTypeGrid(false)
     setMeshType(nextMeshType)
     setCrossMesh(false)
+
+    const noctaviaDefaults = NOCTAVIA_MESH_DEFAULT_PARAMS[nextMeshType]
+    if (noctaviaDefaults) {
+      applyMeshParams(noctaviaDefaults)
+      setMirrorZ(false)
+      setDoubleSided(false)
+      return
+    }
 
     if (nextMeshType === 'slash') {
       applyMeshParams(SLASH_DEFAULT_PARAMS)
@@ -1378,6 +1421,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
   return (
     <div className="control-panel" onPointerDownCapture={handleControlPanelPointerDown}>
+      <div className="brand-header">
+        <span className="brand-mark" aria-hidden="true">✦</span>
+        <div>
+          <p className="brand-name">Noctavia Atelier</p>
+          <p className="brand-sub">Effect Mesh Generator</p>
+        </div>
+      </div>
       <h2>{t.panelTitle}</h2>
 
       <div className="language-switch" aria-label={t.language}>
@@ -1764,17 +1814,27 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('waveCount') && (
         <div className="control-group">
-          <label htmlFor="waveCount">{meshType === 'beamDome' ? t.waveCountY : t.waveCount}</label>
+          <label htmlFor="waveCount">
+            {meshType === 'beamDome'
+              ? t.waveCountY
+              : meshType === 'star'
+                ? t.starPoints
+                : meshType === 'flatSpiral'
+                  ? t.spiralTurns
+                  : t.waveCount}
+          </label>
           <input
             id="waveCount"
             type="range"
-            min="1"
-            max="8"
-            step="0.25"
+            min={meshType === 'star' ? '3' : '1'}
+            max={meshType === 'star' ? '12' : '8'}
+            step={meshType === 'star' ? '1' : '0.25'}
             value={params.waveCount}
             onChange={(e) => handleChange('waveCount', parseFloat(e.target.value))}
           />
-          <span className="value">{params.waveCount.toFixed(2)}</span>
+          <span className="value">
+            {meshType === 'star' ? Math.round(params.waveCount) : params.waveCount.toFixed(2)}
+          </span>
         </div>
       )}
 
@@ -2503,13 +2563,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                   {t.repositoryLink}
                 </a>
               </section>
-              <section>
-                <h4>{t.contactTitle}</h4>
-                <p>{t.contactBody}</p>
-                <a href={CONTACT_URLS[language]} target="_blank" rel="noreferrer">
-                  {t.contactLink}
-                </a>
-              </section>
+              {SHOW_ORIGINAL_CONTACT_FORM && (
+                <section>
+                  <h4>{t.contactTitle}</h4>
+                  <p>{t.contactBody}</p>
+                  <a href={CONTACT_URLS[language]} target="_blank" rel="noreferrer">
+                    {t.contactLink}
+                  </a>
+                </section>
+              )}
             </div>
           </section>
         </div>

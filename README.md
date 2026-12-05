@@ -1,4 +1,24 @@
-# Effect Mesh Generator
+# Effect Mesh Generator — Noctavia Atelier Edition
+
+[big615big615/EffectMeshGenerator](https://github.com/big615big615/EffectMeshGenerator)(MIT License)をもとに、Noctavia Atelier 用に改造した個人用フォークです。元のツールと作者さんに感謝します。
+
+## Noctavia 版での変更点
+
+- 新しいメッシュタイプを3種類追加
+  - **羽根(Feather)**: しなり・ふくらみ・左右の非対称・ねじれを調整できます
+  - **星形(Star)**: とがりの数(3〜12)・へこみ・ふくらみ・ねじれを調整できます。幅を半径以上にすると塗りつぶしの星になります
+  - **渦巻き(Flat Spiral)**: 巻き数・テーパー(外側/内側)・すり鉢の深さ・ふくらみを調整できます
+- 黒と深紫を基調にした Noctavia 配色とブランドヘッダー
+- GitHub Pages の公開パスがリポジトリ名に合わせて自動で決まるように変更(フォーク名を変えても動きます)
+- 元の作者さんの問い合わせフォームへのリンクを非表示にし、代わりに元ツールへのクレジットを表示
+
+追加メッシュのコードは `src/generators/effectMeshGenerator.ts` の末尾と `src/noctaviaMeshDefaults.ts` にあります。
+
+---
+
+以下は元の README です。
+
+## Effect Mesh Generator(オリジナル)
 
 Unity などのリアルタイム VFX 制作用に、スラッシュ、リボン、リング、球面、ビームなどのエフェクト用メッシュをブラウザ上で生成する React + Vite + Three.js ツールです。OBJ / FBX 形式でエクスポートできます。
 <img width="640" height="344" alt="レコーディング 2026-05-30 143031" src="https://github.com/user-attachments/assets/38a1f2cf-8889-428a-9ccd-f190a3dfa169" />

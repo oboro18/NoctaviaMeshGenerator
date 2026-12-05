@@ -28,6 +28,9 @@ export type EffectMeshType =
   | 'zHemisphere'
   | 'openCylinder'
   | 'beamDome'
+  | 'feather'
+  | 'star'
+  | 'flatSpiral'
 
 export type HoneycombUvMode = 'square' | 'polygon' | 'layout'
 
@@ -90,6 +93,9 @@ export const EFFECT_MESH_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'honeycombPlane', label: 'Honeycomb / Plane' },
   { value: 'honeycombRadialPlane', label: 'Honeycomb / Radial Plane' },
   { value: 'honeycombSphere', label: 'Honeycomb / Sphere' },
+  { value: 'feather', label: 'Feather' },
+  { value: 'star', label: 'Star' },
+  { value: 'flatSpiral', label: 'Flat Spiral' },
 ]
 
 export function generateEffectMesh(
@@ -133,6 +139,12 @@ export function generateEffectMesh(
       return generateOpenCylinderMesh(params)
     case 'beamDome':
       return generateBeamDomeMesh(params)
+    case 'feather':
+      return generateFeatherMesh(params)
+    case 'star':
+      return generateStarMesh(params)
+    case 'flatSpiral':
+      return generateFlatSpiralMesh(params)
     case 'slash':
     default:
       return generateSlashEffectMesh(params)
@@ -1417,4 +1429,124 @@ function getSurfaceNormalDirection(tangent: THREE.Vector3, sideDirection: THREE.
   }
 
   return normalDirection.normalize()
+}
+
+// ---------------------------------------------------------------------------
+// Noctavia additions: feather / star / flat spiral
+// All three lie on the XY plane facing +Z, using the same grid/UV conventions
+// as plane and flatRing (du x dv = +Z keeps winding consistent for Unity).
+// ---------------------------------------------------------------------------
+
+function featherSmoothstep(edge0: number, edge1: number, value: number): number {
+  const t = THREE.MathUtils.clamp((value - edge0) / Math.max(edge1 - edge0, 0.000001), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Feather: a curved rachis (shaft) along +Y with two vanes.
+ * length = feather length, thickness = max vane width,
+ * curve = bend of the shaft, topCurve = vane lift (V shape),
+ * spread = asymmetry (right vane narrower), twist = twist around the shaft.
+ */
+function generateFeatherMesh(params: EffectMeshParams): THREE.BufferGeometry {
+  const { lengthSegments, widthSegments } = getSegmentCounts(params)
+  const length = Math.max(params.length, 0.001)
+  const halfLength = length / 2
+  const maxWidth = Math.max(params.thickness, 0.001)
+  const bendAmount = THREE.MathUtils.clamp(params.curve, 0, 2) * 0.25
+  const liftAmount = getTopCurveAmount(params)
+  const asymmetry = THREE.MathUtils.clamp(params.spread, 0, 1)
+  const rightScale = 1 - asymmetry * 0.65
+  const leftScale = 1
+
+  return createGridGeometry(lengthSegments, widthSegments, (u, v) => {
+    const vane =
+      featherSmoothstep(0.06, 0.3, u) * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.75)), 0), 0.55)
+    const quill = 0.05 * (1 - u)
+    const halfWidth = Math.max(vane, quill) * maxWidth * 0.5
+
+    // Shaft position: bends sideways (+X) toward the tip.
+    const shaftX = bendAmount * length * u * u
+    const shaftY = THREE.MathUtils.lerp(-halfLength, halfLength, u)
+
+    // v = 0 -> right edge (+X), v = 1 -> left edge (-X)
+    const side = v < 0.5
+      ? (0.5 - v) * 2 * halfWidth * rightScale
+      : -(v - 0.5) * 2 * halfWidth * leftScale
+    const lift = Math.sin(Math.PI * v) * halfWidth * liftAmount
+
+    const twistAngle = params.twist * Math.PI * u
+    const cos = Math.cos(twistAngle)
+    const sin = Math.sin(twistAngle)
+    const localX = side * cos - lift * sin
+    const localZ = side * sin + lift * cos
+
+    return new THREE.Vector3(shaftX + localX, shaftY, localZ)
+  })
+}
+
+/**
+ * Star: a star outline (or filled star) on the XY plane.
+ * length = diameter, thickness = band width (>= radius fills the star),
+ * waveCount = number of points, curve = valley depth,
+ * topCurve = lift, twist = swirl from outer to inner edge.
+ */
+function generateStarMesh(params: EffectMeshParams): THREE.BufferGeometry {
+  const points = THREE.MathUtils.clamp(Math.round(params.waveCount), 3, 16)
+  const step = points * 2
+  const requested = Math.max(step, Math.floor(params.divisions))
+  const radialSegments = Math.ceil(requested / step) * step
+  const widthSegments = Math.max(1, Math.floor(params.widthDivisions))
+  const outerRadius = Math.max(params.length * 0.5, 0.001)
+  const valleyDepth = THREE.MathUtils.clamp(params.curve / 2, 0, 0.95)
+  const innerScale = Math.max(1 - params.thickness / outerRadius, 0)
+  const liftAmount = getTopCurveAmount(params)
+
+  return createGridGeometry(radialSegments, widthSegments, (u, v) => {
+    // Walk straight edges between tip and valley vertices so the outline stays crisp.
+    const sector = u * step
+    const index = Math.min(Math.floor(sector), step - 1)
+    const t = sector - index
+    const getCorner = (cornerIndex: number) => {
+      const angle = (cornerIndex / step) * Math.PI * 2 + Math.PI * 0.5
+      const radius = cornerIndex % 2 === 0 ? outerRadius : outerRadius * (1 - valleyDepth)
+      return new THREE.Vector2(Math.cos(angle) * radius, Math.sin(angle) * radius)
+    }
+    const edgePoint = getCorner(index).lerp(getCorner(index + 1), t)
+    const scale = Math.max(THREE.MathUtils.lerp(1, innerScale, v), 0.0003)
+    const swirl = params.twist * Math.PI * v
+    const cos = Math.cos(swirl)
+    const sin = Math.sin(swirl)
+    const x = edgePoint.x * scale
+    const y = edgePoint.y * scale
+    const z = Math.sin(Math.PI * v) * params.thickness * 0.5 * liftAmount
+
+    return new THREE.Vector3(x * cos - y * sin, x * sin + y * cos, z)
+  })
+}
+
+/**
+ * Flat spiral: an Archimedean spiral ribbon winding inward on the XY plane.
+ * length = outer diameter, thickness = ribbon width, waveCount = turns,
+ * taper / endTaper = width taper at outer / inner end,
+ * spread = funnel depth toward the center, topCurve = ribbon lift.
+ */
+function generateFlatSpiralMesh(params: EffectMeshParams): THREE.BufferGeometry {
+  const turns = Math.max(0.25, params.waveCount)
+  const lengthSegments = Math.max(Math.floor(params.divisions), Math.ceil(turns * 12))
+  const widthSegments = Math.max(1, Math.floor(params.widthDivisions))
+  const outerRadius = Math.max(params.length * 0.5, 0.001)
+  const innerRadius = Math.min(Math.max(params.thickness * 0.5, 0.001), outerRadius * 0.9)
+  const depth = Math.max(0, params.spread) * outerRadius
+  const liftAmount = getTopCurveAmount(params)
+
+  return createGridGeometry(lengthSegments, widthSegments, (u, v) => {
+    const angle = u * turns * Math.PI * 2 + Math.PI * 0.5
+    const centerRadius = THREE.MathUtils.lerp(outerRadius, innerRadius, u)
+    const width = getTaperedWidth(params, u)
+    const radius = Math.max(centerRadius + (0.5 - v) * width, 0.0005)
+    const z = -depth * u + Math.sin(Math.PI * v) * width * 0.5 * liftAmount
+
+    return new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, z)
+  })
 }

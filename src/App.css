@@ -11,15 +11,15 @@
   flex: 1 1 auto;
   min-width: 0;
   position: relative;
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  background: linear-gradient(135deg, #171222 0%, #271f36 100%);
 }
 
 .control-panel-container {
   flex: 0 0 300px;
   width: 300px;
   min-width: 280px;
-  background: #252525;
-  border-left: 1px solid #404040;
+  background: #211a2e;
+  border-left: 1px solid #3b2e52;
   overflow-y: auto;
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.5);
   transition:
@@ -37,11 +37,11 @@
   z-index: 10;
   width: 28px;
   height: 44px;
-  border: 1px solid #404040;
+  border: 1px solid #3b2e52;
   border-right: none;
   border-radius: 6px 0 0 6px;
-  background: #252525;
-  color: #00ff88;
+  background: #211a2e;
+  color: #b98cff;
   font-size: 22px;
   line-height: 1;
   font-weight: 700;
@@ -55,8 +55,8 @@
 
 .control-panel-toggle:hover,
 .control-panel-toggle:focus-visible {
-  background: #303030;
-  border-color: #00ff88;
+  background: #2b2238;
+  border-color: #b98cff;
   outline: none;
 }
 

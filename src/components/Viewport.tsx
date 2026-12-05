@@ -32,8 +32,8 @@ import './Viewport.css'
 const UV_VIEW_PADDING = 1.08
 const SLASH_UV_ROTATION_OFFSET = 270
 const HONEYCOMB_UV_ROTATION_OFFSET = 0
-const FRONT_SURFACE_COLOR = 0x00ff88
-const FRONT_SURFACE_EMISSIVE = 0x00aa44
+const FRONT_SURFACE_COLOR = 0xb98cff
+const FRONT_SURFACE_EMISSIVE = 0x4a2386
 const BACK_SURFACE_COLOR = 0xff4f8b
 const BACK_SURFACE_EMISSIVE = 0x66152d
 const UV_SCROLL_SPEED = 0.35
@@ -68,6 +68,9 @@ const THUMBNAIL_INITIAL_ROTATIONS: Partial<Record<EffectMeshType, ThumbnailRotat
   hemisphere: { x: 27.534, y: 26.552 },
   zHemisphere: { x: 18.94, y: -61.111 },
   beamDome: { x: 28.107, y: -33.036 },
+  feather: { x: -8, y: 10 },
+  star: { x: -8.562, y: -2.669 },
+  flatSpiral: { x: -8.562, y: -2.669 },
 }
 
 interface MeshThumbnailItem {
@@ -290,7 +293,7 @@ const Viewport: React.FC<ViewportProps> = ({
 
       renderer.setViewport(viewportX, viewportY, viewportWidth, viewportHeight)
       renderer.setScissor(viewportX, viewportY, viewportWidth, viewportHeight)
-      renderer.setClearColor(0x151515, 1)
+      renderer.setClearColor(0x120d1a, 1)
       renderer.clear()
       renderer.render(item.scene, item.camera)
     })
@@ -367,7 +370,7 @@ const Viewport: React.FC<ViewportProps> = ({
 
     // Scene setup
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x1a1a1a)
+    scene.background = new THREE.Color(0x161021)
     sceneRef.current = scene
 
     // Camera setup
@@ -438,7 +441,7 @@ const Viewport: React.FC<ViewportProps> = ({
 
     // UV preview scene setup
     const uvScene = new THREE.Scene()
-    uvScene.background = new THREE.Color(0x0a0a0a)
+    uvScene.background = new THREE.Color(0x0a0710)
     const uvCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10)
     uvCamera.position.set(0, 0, 5)
     uvCamera.lookAt(0, 0, 0)
@@ -555,7 +558,7 @@ const Viewport: React.FC<ViewportProps> = ({
         if (autoRotateYRef.current || meshThumbnailGridNeedsRenderRef.current) {
           renderer.setViewport(0, 0, currentWidth, currentHeight)
           renderer.setScissorTest(false)
-          renderer.setClearColor(0x151515, 1)
+          renderer.setClearColor(0x120d1a, 1)
           renderer.clear()
           renderMeshThumbnailGrid(renderer, currentWidth, currentHeight)
           meshThumbnailGridNeedsRenderRef.current = false
@@ -580,14 +583,14 @@ const Viewport: React.FC<ViewportProps> = ({
         // Render left side (3D mesh)
         renderer.setViewport(0, 0, halfWidth, currentHeight)
         renderer.setScissor(0, 0, halfWidth, currentHeight)
-        renderer.setClearColor(0x1a1a1a, 1)
+        renderer.setClearColor(0x161021, 1)
         renderer.clear()
         renderPreviewScene(renderer, scene, camera)
 
         // Render right side (UV preview)
         renderer.setViewport(halfWidth, 0, uvWidth, currentHeight)
         renderer.setScissor(halfWidth, 0, uvWidth, currentHeight)
-        renderer.setClearColor(0x0a0a0a, 1)
+        renderer.setClearColor(0x0a0710, 1)
         renderer.clear()
         if (uvSceneRef.current && uvCameraRef.current) {
           renderer.render(uvSceneRef.current, uvCameraRef.current)
@@ -599,7 +602,7 @@ const Viewport: React.FC<ViewportProps> = ({
         const currentHeight = containerRef.current?.clientHeight || height
         updateCameraProjection(camera, currentWidth, currentHeight)
         renderer.setViewport(0, 0, currentWidth, currentHeight)
-        renderer.setClearColor(0x1a1a1a, 1)
+        renderer.setClearColor(0x161021, 1)
         renderer.clear()
         renderPreviewScene(renderer, scene, camera)
       }
@@ -911,7 +914,7 @@ const Viewport: React.FC<ViewportProps> = ({
     const cellWidth = size / columns
     const cellHeight = size / rows
 
-    ctx.fillStyle = '#222'
+    ctx.fillStyle = '#1d1729'
     ctx.fillRect(0, 0, size, size)
 
     for (let y = 0; y < rows; y++) {
@@ -1132,7 +1135,7 @@ const Viewport: React.FC<ViewportProps> = ({
       normalizeThumbnailGeometry(geometry)
 
       const scene = new THREE.Scene()
-      scene.background = new THREE.Color(0x151515)
+      scene.background = new THREE.Color(0x120d1a)
       scene.add(new THREE.AmbientLight(0xffffff, 0.72))
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 0.9)
@@ -1331,7 +1334,12 @@ const Viewport: React.FC<ViewportProps> = ({
       case 'risingSpiralRibbon':
       case 'cylinderSpiralRibbon':
       case 'plane':
+      case 'feather':
         return { type: 'uvU', firstEdge: 'max', secondEdge: 'min' }
+      case 'flatSpiral':
+        return { type: 'uvU', firstEdge: 'min', secondEdge: 'max' }
+      case 'star':
+        return { type: 'radius', firstEdge: 'max', secondEdge: 'min' }
       case 'beamDome':
         return { type: 'axis', axis: 'z', firstEdge: 'min', secondEdge: 'max' }
       case 'flatRing':
@@ -1715,7 +1723,7 @@ const Viewport: React.FC<ViewportProps> = ({
     const wireLines = new THREE.LineSegments(
       lineGeometry,
       new THREE.LineBasicMaterial({
-        color: 0x00ff88,
+        color: 0xb98cff,
         depthTest: false,
       })
     )
@@ -1742,7 +1750,7 @@ const Viewport: React.FC<ViewportProps> = ({
     const wireLines = new THREE.LineSegments(
       new THREE.WireframeGeometry(geometry),
       new THREE.LineBasicMaterial({
-        color: 0x00ff88,
+        color: 0xb98cff,
         depthTest: true,
         depthWrite: false,
       })

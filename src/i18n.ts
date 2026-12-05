@@ -59,6 +59,12 @@ export interface UiText {
   waveCount: string
   waveCountX: string
   waveCountY: string
+  featherBend: string
+  featherAsymmetry: string
+  starPoints: string
+  starDepth: string
+  spiralTurns: string
+  spiralDepth: string
   waveHeight: string
   waveHeightX: string
   waveHeightY: string
@@ -158,6 +164,9 @@ const meshTypesEn: MeshTypeLabels = {
   zHemisphere: 'Hemisphere Z',
   openCylinder: 'Shockwave / Cylinder',
   beamDome: 'Beam',
+  feather: 'Feather',
+  star: 'Star',
+  flatSpiral: 'Spiral / Flat',
 }
 
 const meshTypesJa: MeshTypeLabels = {
@@ -180,6 +189,9 @@ const meshTypesJa: MeshTypeLabels = {
   zHemisphere: 'Z半球',
   openCylinder: '円柱 / キャップなし',
   beamDome: 'ビーム / ドームキャップ',
+  feather: '羽根',
+  star: '星形',
+  flatSpiral: '渦巻き',
 }
 
 export const uiText: Record<Language, UiText> = {
@@ -238,6 +250,12 @@ export const uiText: Record<Language, UiText> = {
     waveCount: '波数',
     waveCountX: '波数 X',
     waveCountY: '波数 Y',
+    featherBend: 'しなり',
+    featherAsymmetry: '左右の非対称',
+    starPoints: 'とがりの数',
+    starDepth: 'へこみ',
+    spiralTurns: '巻き数',
+    spiralDepth: 'すり鉢の深さ',
     waveHeight: '波の高さ',
     waveHeightX: '波の高さ X',
     waveHeightY: '波の高さ Y',
@@ -312,10 +330,10 @@ export const uiText: Record<Language, UiText> = {
     privacyTitle: 'テクスチャとデータ',
     privacyBody:
       '選択したテクスチャ画像と生成メッシュはブラウザ内で処理されます。このアプリは画像やメッシュデータをサーバーへ保存・送信しません。',
-    repositoryTitle: 'GitHub リポジトリ',
+    repositoryTitle: '元にしたツール',
     repositoryBody:
-      'ソースコード、README、利用条件、更新履歴は GitHub リポジトリで確認できます。',
-    repositoryLink: 'GitHub リポジトリを開く',
+      'この Noctavia 版は、big615big615 さんの Effect Mesh Generator(MIT License)をもとに改造した個人用バージョンです。元の作者さんに感謝します。',
+    repositoryLink: 'Effect Mesh Generator のリポジトリを開く',
     contactTitle: '問い合わせ',
     contactBody:
       '不具合、要望、利用条件についての相談はお問い合わせフォームから連絡してください。返信が必要な場合は、フォーム内にメールアドレスなどの連絡先を任意で記載してください。',
@@ -395,6 +413,12 @@ export const uiText: Record<Language, UiText> = {
     waveCount: 'Wave Count',
     waveCountX: 'Wave Count X',
     waveCountY: 'Wave Count Y',
+    featherBend: 'Bend',
+    featherAsymmetry: 'Asymmetry',
+    starPoints: 'Points',
+    starDepth: 'Valley Depth',
+    spiralTurns: 'Turns',
+    spiralDepth: 'Funnel Depth',
     waveHeight: 'Wave Height',
     waveHeightX: 'Wave Height X',
     waveHeightY: 'Wave Height Y',
@@ -469,10 +493,10 @@ export const uiText: Record<Language, UiText> = {
     privacyTitle: 'Textures and Data',
     privacyBody:
       'Selected texture images and generated meshes are processed in your browser. This app does not save or upload images or mesh data to a server.',
-    repositoryTitle: 'GitHub Repository',
+    repositoryTitle: 'Based On',
     repositoryBody:
-      'Source code, README, usage terms, and update history are available in the GitHub repository.',
-    repositoryLink: 'Open GitHub Repository',
+      'This Noctavia edition is a personal fork of Effect Mesh Generator by big615big615 (MIT License). Thanks to the original author.',
+    repositoryLink: 'Open the Effect Mesh Generator repository',
     contactTitle: 'Contact',
     contactBody:
       'For bugs, requests, or questions about usage terms, please use the contact form. If you need a reply, optionally include an email address or other contact information in the form.',
