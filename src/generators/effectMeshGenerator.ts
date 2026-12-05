@@ -5,6 +5,7 @@ import {
   generateHoneycombSphereMesh,
 } from './honeycombMeshGenerator'
 import { generateSlashMesh } from './slashMeshGenerator'
+import { generateDebrisMesh, generateRockMesh, generateRockRingMesh } from './rockMeshGenerator'
 
 const ARC_VERTICAL_OFFSET = 1.5
 
@@ -31,6 +32,9 @@ export type EffectMeshType =
   | 'feather'
   | 'star'
   | 'flatSpiral'
+  | 'rock'
+  | 'debris'
+  | 'rockRing'
 
 export type HoneycombUvMode = 'square' | 'polygon' | 'layout'
 
@@ -96,6 +100,9 @@ export const EFFECT_MESH_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'feather', label: 'Feather' },
   { value: 'star', label: 'Star' },
   { value: 'flatSpiral', label: 'Flat Spiral' },
+  { value: 'rock', label: 'Rock' },
+  { value: 'debris', label: 'Debris' },
+  { value: 'rockRing', label: 'Rock Ring' },
 ]
 
 export function generateEffectMesh(
@@ -145,6 +152,12 @@ export function generateEffectMesh(
       return generateStarMesh(params)
     case 'flatSpiral':
       return generateFlatSpiralMesh(params)
+    case 'rock':
+      return generateRockMesh(params)
+    case 'debris':
+      return generateDebrisMesh(params)
+    case 'rockRing':
+      return generateRockRingMesh(params)
     case 'slash':
     default:
       return generateSlashEffectMesh(params)

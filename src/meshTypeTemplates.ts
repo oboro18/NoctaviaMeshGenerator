@@ -22,12 +22,18 @@ export const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'feather',
   'star',
   'flatSpiral',
+  'rock',
+  'debris',
+  'rockRing',
 ]
 
 const MESH_TYPE_TEMPLATE_PARAMS: Record<EffectMeshType, EffectMeshParams> = {
   feather: NOCTAVIA_MESH_DEFAULT_PARAMS.feather!,
   star: NOCTAVIA_MESH_DEFAULT_PARAMS.star!,
   flatSpiral: NOCTAVIA_MESH_DEFAULT_PARAMS.flatSpiral!,
+  rock: NOCTAVIA_MESH_DEFAULT_PARAMS.rock!,
+  debris: NOCTAVIA_MESH_DEFAULT_PARAMS.debris!,
+  rockRing: NOCTAVIA_MESH_DEFAULT_PARAMS.rockRing!,
   slash: {
     divisions: 12,
     widthDivisions: 2,

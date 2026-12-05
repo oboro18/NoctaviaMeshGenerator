@@ -65,6 +65,17 @@ export interface UiText {
   starDepth: string
   spiralTurns: string
   spiralDepth: string
+  rockDetail: string
+  rockRoughness: string
+  rockFlatness: string
+  rockFlatBottom: string
+  rockSizeVariation: string
+  rockCount: string
+  rockPieceSize: string
+  debrisScatter: string
+  debrisVertical: string
+  rockRingDiameter: string
+  rockRingJitter: string
   waveHeight: string
   waveHeightX: string
   waveHeightY: string
@@ -167,6 +178,9 @@ const meshTypesEn: MeshTypeLabels = {
   feather: 'Feather',
   star: 'Star',
   flatSpiral: 'Spiral / Flat',
+  rock: 'Rock',
+  debris: 'Debris',
+  rockRing: 'Rock Ring',
 }
 
 const meshTypesJa: MeshTypeLabels = {
@@ -192,6 +206,9 @@ const meshTypesJa: MeshTypeLabels = {
   feather: '羽根',
   star: '星形',
   flatSpiral: '渦巻き',
+  rock: '岩',
+  debris: '破片',
+  rockRing: '岩の輪',
 }
 
 export const uiText: Record<Language, UiText> = {
@@ -256,6 +273,17 @@ export const uiText: Record<Language, UiText> = {
     starDepth: 'へこみ',
     spiralTurns: '巻き数',
     spiralDepth: 'すり鉢の深さ',
+    rockDetail: '細かさ',
+    rockRoughness: 'ごつごつ',
+    rockFlatness: '平たさ',
+    rockFlatBottom: '底の平ら',
+    rockSizeVariation: 'サイズのばらつき',
+    rockCount: '個数',
+    rockPieceSize: '1個の大きさ',
+    debrisScatter: '散らばり範囲',
+    debrisVertical: '上下の散らばり',
+    rockRingDiameter: '直径',
+    rockRingJitter: '位置のばらつき',
     waveHeight: '波の高さ',
     waveHeightX: '波の高さ X',
     waveHeightY: '波の高さ Y',
@@ -419,6 +447,17 @@ export const uiText: Record<Language, UiText> = {
     starDepth: 'Valley Depth',
     spiralTurns: 'Turns',
     spiralDepth: 'Funnel Depth',
+    rockDetail: 'Detail',
+    rockRoughness: 'Roughness',
+    rockFlatness: 'Flatness',
+    rockFlatBottom: 'Flat Bottom',
+    rockSizeVariation: 'Size Variation',
+    rockCount: 'Count',
+    rockPieceSize: 'Piece Size',
+    debrisScatter: 'Scatter Range',
+    debrisVertical: 'Vertical Scatter',
+    rockRingDiameter: 'Diameter',
+    rockRingJitter: 'Position Jitter',
     waveHeight: 'Wave Height',
     waveHeightX: 'Wave Height X',
     waveHeightY: 'Wave Height Y',

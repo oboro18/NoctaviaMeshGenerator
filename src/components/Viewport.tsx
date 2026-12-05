@@ -71,6 +71,9 @@ const THUMBNAIL_INITIAL_ROTATIONS: Partial<Record<EffectMeshType, ThumbnailRotat
   feather: { x: -8, y: 10 },
   star: { x: -8.562, y: -2.669 },
   flatSpiral: { x: -8.562, y: -2.669 },
+  rock: { x: -18, y: 30 },
+  debris: { x: -28, y: 20 },
+  rockRing: { x: -30, y: 20 },
 }
 
 interface MeshThumbnailItem {
@@ -1351,6 +1354,9 @@ const Viewport: React.FC<ViewportProps> = ({
       case 'zHemisphere':
       case 'honeycombPlane':
       case 'honeycombSphere':
+      case 'rock':
+      case 'debris':
+      case 'rockRing':
         return { type: 'axis', axis: 'y', firstEdge: 'max', secondEdge: 'min' }
       default:
         return null

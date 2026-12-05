@@ -7,7 +7,7 @@ import type {
   HoneycombUvMode,
 } from '../generators/effectMeshGenerator'
 import { uiText, type Language } from '../i18n'
-import { NOCTAVIA_MESH_DEFAULT_PARAMS } from '../noctaviaMeshDefaults'
+import { NOCTAVIA_MESH_DEFAULT_PARAMS, ROCK_MESH_TYPES } from '../noctaviaMeshDefaults'
 import './ControlPanel.css'
 
 const SLASH_DEFAULT_PARAMS: EffectMeshParams = {
@@ -375,6 +375,9 @@ const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'feather',
   'star',
   'flatSpiral',
+  'rock',
+  'debris',
+  'rockRing',
 ]
 
 type EffectControlKey =
@@ -450,6 +453,9 @@ const VISIBLE_EFFECT_CONTROLS: Record<EffectMeshType, readonly EffectControlKey[
   feather: ['curve', 'topCurve', 'spread', 'twist'],
   star: ['waveCount', 'curve', 'topCurve', 'twist'],
   flatSpiral: ['waveCount', 'taper', 'spread', 'topCurve'],
+  rock: ['curve', 'spread', 'yClip', 'seed'],
+  debris: ['waveCount', 'curve', 'spread', 'topCurve', 'taper', 'seed'],
+  rockRing: ['waveCount', 'curve', 'spread', 'taper', 'twist', 'yClip', 'seed'],
   spiral: ['curve', 'topCurve', 'taper'],
   burst: ['curve', 'topCurve', 'taper'],
 }
@@ -491,6 +497,9 @@ const VERTEX_ALPHA_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
   'feather',
   'star',
   'flatSpiral',
+  'rock',
+  'debris',
+  'rockRing',
 ])
 
 const DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
@@ -517,6 +526,9 @@ const CROSS_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
 ])
 
 const HIDDEN_MIRROR_Z_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
+  'rock',
+  'debris',
+  'rockRing',
   'sphere',
   'hemisphere',
   'zHemisphere',
@@ -532,6 +544,9 @@ const MIRROR_Z_LABELED_AS_DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> =
   'feather',
   'star',
   'flatSpiral',
+  'rock',
+  'debris',
+  'rockRing',
 ])
 
 const CONTACT_URLS: Record<Language, string> = {
@@ -786,9 +801,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     isPlanarHoneycombMesh ||
     meshType === 'honeycombSphere' ||
     meshType === 'star' ||
-    meshType === 'flatSpiral'
-  const hidesThickness = isSphericalMesh || isPlanarHoneycombMesh || meshType === 'honeycombSphere'
-  const showsWidthDivisions = meshType !== 'honeycombSphere' && meshType !== 'honeycombRadialPlane'
+    meshType === 'flatSpiral' ||
+    meshType === 'rock'
+  const isRockMesh = ROCK_MESH_TYPES.has(meshType)
+  const hidesThickness =
+    isSphericalMesh || isPlanarHoneycombMesh || meshType === 'honeycombSphere' || meshType === 'rock'
+  const showsWidthDivisions =
+    meshType !== 'honeycombSphere' && meshType !== 'honeycombRadialPlane' && !isRockMesh
   const isHoneycombPlane = meshType === 'honeycombPlane'
   const isHoneycombRadialPlane = meshType === 'honeycombRadialPlane'
   const isHoneycombMesh =
@@ -813,7 +832,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     meshType === 'ribbon' ||
     meshType === 'lightningRibbon' ||
     meshType === 'plane'
-  const divisionsMin =
+  const divisionsMin = isRockMesh ? '1' :
     isSphericalMesh || meshType === 'honeycombSphere' || meshType === 'beamDome'
       ? '2'
       : meshType === 'slash' ||
@@ -824,7 +843,9 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         ? '1'
         : '3'
   const divisionsMax =
-    meshType === 'honeycombSphere'
+    isRockMesh
+      ? '5'
+      : meshType === 'honeycombSphere'
       ? '16'
       : isPlanarHoneycombMesh
       ? '32'
@@ -839,12 +860,16 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       ? t.featherBend
       : meshType === 'star'
         ? t.starDepth
-        : t.curve
+        : isRockMesh
+          ? t.rockRoughness
+          : t.curve
   const spreadLabel =
     meshType === 'feather'
       ? t.featherAsymmetry
       : meshType === 'flatSpiral'
         ? t.spiralDepth
+        : isRockMesh
+          ? t.rockFlatness
         : isHoneycombMesh
       ? t.honeycombGap
       : usesVerticalSpreadLabels
@@ -1487,7 +1512,9 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       </div>
 
       <div className="control-group">
-        <label htmlFor="divisions">{meshType === 'beamDome' ? t.hemisphereDivisions : t.divisions}</label>
+        <label htmlFor="divisions">
+          {meshType === 'beamDome' ? t.hemisphereDivisions : isRockMesh ? t.rockDetail : t.divisions}
+        </label>
         <input
           id="divisions"
           type="range"
@@ -1532,7 +1559,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {!hidesThickness && (
         <div className="control-group">
-          <label htmlFor="thickness">{t.thickness}</label>
+          <label htmlFor="thickness">{isRockMesh ? t.rockPieceSize : t.thickness}</label>
           <input
             id="thickness"
             type="range"
@@ -1547,7 +1574,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       )}
 
       <div className="control-group">
-        <label htmlFor="length">{isSizeLabelMesh ? t.size : t.length}</label>
+        <label htmlFor="length">
+          {meshType === 'debris'
+            ? t.debrisScatter
+            : meshType === 'rockRing'
+              ? t.rockRingDiameter
+              : isSizeLabelMesh
+                ? t.size
+                : t.length}
+        </label>
         <input
           id="length"
           type="range"
@@ -1610,7 +1645,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('topCurve') && (
         <div className="control-group">
-          <label htmlFor="topCurve">{t.topCurve}</label>
+          <label htmlFor="topCurve">{meshType === 'debris' ? t.debrisVertical : t.topCurve}</label>
           <input
             id="topCurve"
             type="range"
@@ -1626,7 +1661,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('taper') && (
         <>
-          {usesVerticalTaperLabels && (
+          {usesVerticalTaperLabels && !isRockMesh && (
             <div className="control-group">
               <label htmlFor="endTaper">{t.taperTop}</label>
               <input
@@ -1643,7 +1678,9 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           )}
 
           <div className="control-group">
-            <label htmlFor="taper">{usesVerticalTaperLabels ? t.taperBottom : t.taperStart}</label>
+            <label htmlFor="taper">
+              {isRockMesh ? t.rockSizeVariation : usesVerticalTaperLabels ? t.taperBottom : t.taperStart}
+            </label>
             <input
               id="taper"
               type="range"
@@ -1656,7 +1693,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             <span className="value">{params.taper.toFixed(2)}</span>
           </div>
 
-          {!usesVerticalTaperLabels && (
+          {!usesVerticalTaperLabels && !isRockMesh && (
             <div className="control-group">
               <label htmlFor="endTaper">{t.taperEnd}</label>
               <input
@@ -1769,7 +1806,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('twist') && (
         <div className="control-group">
-          <label htmlFor="twist">{t.twist}</label>
+          <label htmlFor="twist">{meshType === 'rockRing' ? t.rockRingJitter : t.twist}</label>
           <input
             id="twist"
             type="range"
@@ -1821,19 +1858,21 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 ? t.starPoints
                 : meshType === 'flatSpiral'
                   ? t.spiralTurns
-                  : t.waveCount}
+                  : isRockMesh
+                    ? t.rockCount
+                    : t.waveCount}
           </label>
           <input
             id="waveCount"
             type="range"
-            min={meshType === 'star' ? '3' : '1'}
-            max={meshType === 'star' ? '12' : '8'}
-            step={meshType === 'star' ? '1' : '0.25'}
+            min={meshType === 'star' || meshType === 'rockRing' ? '3' : '1'}
+            max={meshType === 'star' ? '12' : isRockMesh ? '48' : '8'}
+            step={meshType === 'star' || isRockMesh ? '1' : '0.25'}
             value={params.waveCount}
             onChange={(e) => handleChange('waveCount', parseFloat(e.target.value))}
           />
           <span className="value">
-            {meshType === 'star' ? Math.round(params.waveCount) : params.waveCount.toFixed(2)}
+            {meshType === 'star' || isRockMesh ? Math.round(params.waveCount) : params.waveCount.toFixed(2)}
           </span>
         </div>
       )}
@@ -1938,7 +1977,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('yClip') && (
         <div className="control-group">
-          <label htmlFor="yClip">{t.yClip}</label>
+          <label htmlFor="yClip">{isRockMesh ? t.rockFlatBottom : t.yClip}</label>
           <input
             id="yClip"
             type="range"
