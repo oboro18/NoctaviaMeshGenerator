@@ -25,6 +25,11 @@ export const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'rock',
   'debris',
   'rockRing',
+  'crystal',
+  'spikes',
+  'lightningStrip',
+  'cone',
+  'chess',
 ]
 
 const MESH_TYPE_TEMPLATE_PARAMS: Record<EffectMeshType, EffectMeshParams> = {
@@ -34,6 +39,11 @@ const MESH_TYPE_TEMPLATE_PARAMS: Record<EffectMeshType, EffectMeshParams> = {
   rock: NOCTAVIA_MESH_DEFAULT_PARAMS.rock!,
   debris: NOCTAVIA_MESH_DEFAULT_PARAMS.debris!,
   rockRing: NOCTAVIA_MESH_DEFAULT_PARAMS.rockRing!,
+  crystal: NOCTAVIA_MESH_DEFAULT_PARAMS.crystal!,
+  spikes: NOCTAVIA_MESH_DEFAULT_PARAMS.spikes!,
+  lightningStrip: NOCTAVIA_MESH_DEFAULT_PARAMS.lightningStrip!,
+  cone: NOCTAVIA_MESH_DEFAULT_PARAMS.cone!,
+  chess: NOCTAVIA_MESH_DEFAULT_PARAMS.chess!,
   slash: {
     divisions: 12,
     widthDivisions: 2,

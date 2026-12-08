@@ -76,6 +76,31 @@ export interface UiText {
   debrisVertical: string
   rockRingDiameter: string
   rockRingJitter: string
+  crystalTip: string
+  crystalTilt: string
+  sizeVariation: string
+  clusterArea: string
+  sides: string
+  pieceCount: string
+  heightLabel: string
+  pieceWidth: string
+  spikeTilt: string
+  spikeBend: string
+  heightVariation: string
+  boltCorners: string
+  boltAmplitude: string
+  boltTaper: string
+  boltBranches: string
+  boltBranchLength: string
+  coneRim: string
+  coneBase: string
+  coneCurve: string
+  coneRimWave: string
+  coneWaves: string
+  heightDivisions: string
+  radialDivisions: string
+  chessPiece: string
+  widthScale: string
   waveHeight: string
   waveHeightX: string
   waveHeightY: string
@@ -181,6 +206,11 @@ const meshTypesEn: MeshTypeLabels = {
   rock: 'Rock',
   debris: 'Debris',
   rockRing: 'Rock Ring',
+  crystal: 'Crystal',
+  spikes: 'Spikes',
+  lightningStrip: 'Lightning Strip',
+  cone: 'Cone',
+  chess: 'Chess Piece',
 }
 
 const meshTypesJa: MeshTypeLabels = {
@@ -209,6 +239,11 @@ const meshTypesJa: MeshTypeLabels = {
   rock: '岩',
   debris: '破片',
   rockRing: '岩の輪',
+  crystal: 'クリスタル',
+  spikes: 'トゲ',
+  lightningStrip: '稲妻ストリップ',
+  cone: 'コーン',
+  chess: 'チェスの駒',
 }
 
 export const uiText: Record<Language, UiText> = {
@@ -284,6 +319,31 @@ export const uiText: Record<Language, UiText> = {
     debrisVertical: '上下の散らばり',
     rockRingDiameter: '直径',
     rockRingJitter: '位置のばらつき',
+    crystalTip: '先端の長さ',
+    crystalTilt: '広がり（傾き）',
+    sizeVariation: 'サイズのばらつき',
+    clusterArea: '配置の広さ',
+    sides: '角の数',
+    pieceCount: '本数',
+    heightLabel: '高さ',
+    pieceWidth: '太さ',
+    spikeTilt: '外向きの傾き',
+    spikeBend: '反り',
+    heightVariation: '高さのばらつき',
+    boltCorners: '折れ回数',
+    boltAmplitude: '振れ幅',
+    boltTaper: '先細り',
+    boltBranches: '枝の数',
+    boltBranchLength: '枝の長さ',
+    coneRim: '開口部の半径',
+    coneBase: '根元の太さ',
+    coneCurve: '広がり方',
+    coneRimWave: 'フチの波打ち',
+    coneWaves: '波の数',
+    heightDivisions: '高さの分割',
+    radialDivisions: '周りの分割',
+    chessPiece: '駒の種類',
+    widthScale: '太さ（倍率）',
     waveHeight: '波の高さ',
     waveHeightX: '波の高さ X',
     waveHeightY: '波の高さ Y',
@@ -458,6 +518,31 @@ export const uiText: Record<Language, UiText> = {
     debrisVertical: 'Vertical Scatter',
     rockRingDiameter: 'Diameter',
     rockRingJitter: 'Position Jitter',
+    crystalTip: 'Tip Length',
+    crystalTilt: 'Outward Tilt',
+    sizeVariation: 'Size Variation',
+    clusterArea: 'Cluster Area',
+    sides: 'Sides',
+    pieceCount: 'Count',
+    heightLabel: 'Height',
+    pieceWidth: 'Width',
+    spikeTilt: 'Outward Tilt',
+    spikeBend: 'Bend',
+    heightVariation: 'Height Variation',
+    boltCorners: 'Corners',
+    boltAmplitude: 'Amplitude',
+    boltTaper: 'Taper',
+    boltBranches: 'Branches',
+    boltBranchLength: 'Branch Length',
+    coneRim: 'Opening Radius',
+    coneBase: 'Base Radius',
+    coneCurve: 'Flare Curve',
+    coneRimWave: 'Rim Wave',
+    coneWaves: 'Rim Waves',
+    heightDivisions: 'Height Segments',
+    radialDivisions: 'Radial Segments',
+    chessPiece: 'Piece',
+    widthScale: 'Width Scale',
     waveHeight: 'Wave Height',
     waveHeightX: 'Wave Height X',
     waveHeightY: 'Wave Height Y',

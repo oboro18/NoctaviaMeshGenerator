@@ -94,6 +94,26 @@ export const NOCTAVIA_MESH_DEFAULT_PARAMS: Partial<Record<EffectMeshType, Effect
     yClip: 0.25,
     cylinderScale: 1,
   },
+  crystal: {
+    divisions: 6, widthDivisions: 1, thickness: 0.5, length: 2.4, curve: 0.3, topCurve: 0.6,
+    taper: 0.5, spread: 0.8, twist: 0, waveCount: 7, seed: 3, yClip: 0, cylinderScale: 1,
+  },
+  spikes: {
+    divisions: 4, widthDivisions: 1, thickness: 0.3, length: 2, curve: 0.4, topCurve: 0.8,
+    taper: 0.5, spread: 1.2, twist: 0, waveCount: 14, seed: 1, yClip: 0, cylinderScale: 1,
+  },
+  lightningStrip: {
+    divisions: 8, widthDivisions: 1, thickness: 0.25, length: 3, curve: 0.8, topCurve: 0.8,
+    taper: 0.7, spread: 2, twist: 0, waveCount: 8, seed: 2, yClip: 0, cylinderScale: 1,
+  },
+  cone: {
+    divisions: 8, widthDivisions: 8, thickness: 1, length: 2, curve: 1, topCurve: 0,
+    taper: 0, spread: 0.05, twist: 0, waveCount: 6, seed: 0, yClip: 0, cylinderScale: 1,
+  },
+  chess: {
+    divisions: 32, widthDivisions: 1, thickness: 1, length: 2, curve: 0, topCurve: 0,
+    taper: 0, spread: 0, twist: 0, waveCount: 1, seed: 0, yClip: 0, cylinderScale: 1,
+  },
 }
 
 export const ROCK_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set(['rock', 'debris', 'rockRing'])

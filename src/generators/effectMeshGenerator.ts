@@ -6,6 +6,7 @@ import {
 } from './honeycombMeshGenerator'
 import { generateSlashMesh } from './slashMeshGenerator'
 import { generateDebrisMesh, generateRockMesh, generateRockRingMesh } from './rockMeshGenerator'
+import { generateChessMesh, generateConeMesh, generateCrystalMesh, generateLightningStripMesh, generateSpikesMesh } from './shapeMeshGenerator'
 
 const ARC_VERTICAL_OFFSET = 1.5
 
@@ -35,6 +36,11 @@ export type EffectMeshType =
   | 'rock'
   | 'debris'
   | 'rockRing'
+  | 'crystal'
+  | 'spikes'
+  | 'lightningStrip'
+  | 'cone'
+  | 'chess'
 
 export type HoneycombUvMode = 'square' | 'polygon' | 'layout'
 
@@ -103,6 +109,11 @@ export const EFFECT_MESH_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'rock', label: 'Rock' },
   { value: 'debris', label: 'Debris' },
   { value: 'rockRing', label: 'Rock Ring' },
+  { value: 'crystal', label: 'Crystal' },
+  { value: 'spikes', label: 'Spikes' },
+  { value: 'lightningStrip', label: 'Lightning Strip' },
+  { value: 'cone', label: 'Cone' },
+  { value: 'chess', label: 'Chess Piece' },
 ]
 
 export function generateEffectMesh(
@@ -158,6 +169,16 @@ export function generateEffectMesh(
       return generateDebrisMesh(params)
     case 'rockRing':
       return generateRockRingMesh(params)
+    case 'crystal':
+      return generateCrystalMesh(params)
+    case 'spikes':
+      return generateSpikesMesh(params)
+    case 'lightningStrip':
+      return generateLightningStripMesh(params)
+    case 'cone':
+      return generateConeMesh(params, (l, w, f) => createGridGeometry(l, w, f))
+    case 'chess':
+      return generateChessMesh(params, (l, w, f) => createGridGeometry(l, w, (u, v, i) => f(u, v, i)))
     case 'slash':
     default:
       return generateSlashEffectMesh(params)

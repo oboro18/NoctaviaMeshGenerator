@@ -12,11 +12,17 @@
   - **岩(Rock)**: 細かさ・ごつごつ・平たさ・底の平ら・シードで1個の岩を作ります。ピボットは底面です
   - **破片(Debris)**: 爆発やヒットの破片を散らばった状態で作ります。個数・散らばり範囲・上下の散らばり・サイズのばらつきを調整できます
   - **岩の輪(Rock Ring)**: 竜巻や柱エフェクトの根本を隠すための、輪になって並んだ岩です。個数・直径・位置のばらつきを調整できます
+- 形のメッシュを5種類追加
+  - **クリスタル(Crystal)**: 地面から生える水晶の群れ。角の数・本数・先端の長さ・広がり・サイズのばらつき・配置の広さ
+  - **トゲ(Spikes)**: 地面から突き出すスパイク。本数・配置の広さ・外向きの傾き・反り・高さのばらつき
+  - **稲妻ストリップ(Lightning Strip)**: 角ばったジグザグの平たい帯と枝分かれ。折れ回数・振れ幅・先細り・枝の数・枝の長さ(両面化対応)
+  - **コーン(Cone)**: マズルフラッシュやビームの先端用の円錐。開口部の半径・根元の太さ・広がり方・フチの波打ち・ねじれ(両面化対応)
+  - **チェスの駒(Chess Piece)**: ポーン・ルーク・ビショップ・クイーン・キング
 - 黒と深紫を基調にした Noctavia 配色とブランドヘッダー
 - GitHub Pages の公開パスがリポジトリ名に合わせて自動で決まるように変更(フォーク名を変えても動きます)
 - 元の作者さんの問い合わせフォームへのリンクを非表示にし、代わりに元ツールへのクレジットを表示
 
-追加メッシュのコードは `src/generators/effectMeshGenerator.ts` の末尾、`src/generators/rockMeshGenerator.ts`、`src/noctaviaMeshDefaults.ts` にあります。
+追加メッシュのコードは `src/generators/effectMeshGenerator.ts` の末尾、`src/generators/rockMeshGenerator.ts`、`src/generators/shapeMeshGenerator.ts`、`src/noctaviaMeshDefaults.ts` にあります。
 
 ---
 

@@ -8,6 +8,7 @@ import type {
 } from '../generators/effectMeshGenerator'
 import { uiText, type Language } from '../i18n'
 import { NOCTAVIA_MESH_DEFAULT_PARAMS, ROCK_MESH_TYPES } from '../noctaviaMeshDefaults'
+import { CHESS_PIECE_NAMES_EN, CHESS_PIECE_NAMES_JA } from '../generators/shapeMeshGenerator'
 import './ControlPanel.css'
 
 const SLASH_DEFAULT_PARAMS: EffectMeshParams = {
@@ -378,6 +379,11 @@ const MESH_TYPE_OPTION_VALUES: ReadonlyArray<EffectMeshType> = [
   'rock',
   'debris',
   'rockRing',
+  'crystal',
+  'spikes',
+  'lightningStrip',
+  'cone',
+  'chess',
 ]
 
 type EffectControlKey =
@@ -456,6 +462,11 @@ const VISIBLE_EFFECT_CONTROLS: Record<EffectMeshType, readonly EffectControlKey[
   rock: ['curve', 'spread', 'yClip', 'seed'],
   debris: ['waveCount', 'curve', 'spread', 'topCurve', 'taper', 'seed'],
   rockRing: ['waveCount', 'curve', 'spread', 'taper', 'twist', 'yClip', 'seed'],
+  crystal: ['waveCount', 'curve', 'spread', 'taper', 'topCurve', 'seed'],
+  spikes: ['waveCount', 'spread', 'topCurve', 'curve', 'taper', 'seed'],
+  lightningStrip: ['waveCount', 'curve', 'taper', 'spread', 'topCurve', 'seed'],
+  cone: ['spread', 'curve', 'topCurve', 'waveCount', 'twist'],
+  chess: ['waveCount'],
   spiral: ['curve', 'topCurve', 'taper'],
   burst: ['curve', 'topCurve', 'taper'],
 }
@@ -500,9 +511,16 @@ const VERTEX_ALPHA_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
   'rock',
   'debris',
   'rockRing',
+  'crystal',
+  'spikes',
+  'lightningStrip',
+  'cone',
+  'chess',
 ])
 
 const DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
+  'cone',
+  'lightningStrip',
   'slash',
   'ribbon',
   'arcRibbon',
@@ -526,6 +544,11 @@ const CROSS_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
 ])
 
 const HIDDEN_MIRROR_Z_MESH_TYPES: ReadonlySet<EffectMeshType> = new Set([
+  'crystal',
+  'spikes',
+  'lightningStrip',
+  'cone',
+  'chess',
   'rock',
   'debris',
   'rockRing',
@@ -547,6 +570,11 @@ const MIRROR_Z_LABELED_AS_DOUBLE_SIDED_MESH_TYPES: ReadonlySet<EffectMeshType> =
   'rock',
   'debris',
   'rockRing',
+  'crystal',
+  'spikes',
+  'lightningStrip',
+  'cone',
+  'chess',
 ])
 
 const CONTACT_URLS: Record<Language, string> = {
@@ -555,6 +583,14 @@ const CONTACT_URLS: Record<Language, string> = {
 }
 // Noctavia edition: this is a personal fork. The link points to the original project
 // (credit), and the original author's contact form is hidden so reports don't reach them by mistake.
+// Noctavia edition: label overrides for the mesh types added in this fork
+const NOCTAVIA_LABELS: Partial<Record<EffectMeshType, Partial<Record<string, string>>>> = {
+  crystal: { divisions: 'sides', length: 'heightLabel', thickness: 'pieceWidth', waveCount: 'pieceCount', curve: 'crystalTip', spread: 'crystalTilt', taper: 'sizeVariation', topCurve: 'clusterArea' },
+  spikes: { divisions: 'sides', length: 'heightLabel', thickness: 'pieceWidth', waveCount: 'pieceCount', spread: 'clusterArea', topCurve: 'spikeTilt', curve: 'spikeBend', taper: 'heightVariation' },
+  lightningStrip: { thickness: 'pieceWidth', waveCount: 'boltCorners', curve: 'boltAmplitude', taper: 'boltTaper', spread: 'boltBranches', topCurve: 'boltBranchLength' },
+  cone: { length: 'heightLabel', thickness: 'coneRim', spread: 'coneBase', curve: 'coneCurve', topCurve: 'coneRimWave', waveCount: 'coneWaves', divisions: 'heightDivisions', widthDivisions: 'radialDivisions' },
+  chess: { length: 'heightLabel', thickness: 'widthScale', waveCount: 'chessPiece', divisions: 'radialDivisions' },
+}
 const REPOSITORY_URL = 'https://github.com/big615big615/EffectMeshGenerator'
 const SHOW_ORIGINAL_CONTACT_FORM = false
 
@@ -804,10 +840,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     meshType === 'flatSpiral' ||
     meshType === 'rock'
   const isRockMesh = ROCK_MESH_TYPES.has(meshType)
+  const nl = (key: string): string | undefined => {
+    const k = NOCTAVIA_LABELS[meshType]?.[key]
+    return k ? (t as unknown as Record<string, string>)[k] : undefined
+  }
+  const isShapeMesh = meshType === 'crystal' || meshType === 'spikes' || meshType === 'chess' || meshType === 'lightningStrip'
   const hidesThickness =
     isSphericalMesh || isPlanarHoneycombMesh || meshType === 'honeycombSphere' || meshType === 'rock'
   const showsWidthDivisions =
-    meshType !== 'honeycombSphere' && meshType !== 'honeycombRadialPlane' && !isRockMesh
+    meshType !== 'honeycombSphere' && meshType !== 'honeycombRadialPlane' && !isRockMesh && !isShapeMesh
   const isHoneycombPlane = meshType === 'honeycombPlane'
   const isHoneycombRadialPlane = meshType === 'honeycombRadialPlane'
   const isHoneycombMesh =
@@ -832,7 +873,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     meshType === 'ribbon' ||
     meshType === 'lightningRibbon' ||
     meshType === 'plane'
-  const divisionsMin = isRockMesh ? '1' :
+  const divisionsMin = isRockMesh ? '1' : meshType === 'crystal' || meshType === 'spikes' ? '3' : meshType === 'chess' ? '8' : meshType === 'lightningStrip' ? '1' :
     isSphericalMesh || meshType === 'honeycombSphere' || meshType === 'beamDome'
       ? '2'
       : meshType === 'slash' ||
@@ -845,6 +886,10 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   const divisionsMax =
     isRockMesh
       ? '5'
+      : meshType === 'crystal' || meshType === 'spikes'
+      ? '8'
+      : meshType === 'chess'
+      ? '96'
       : meshType === 'honeycombSphere'
       ? '16'
       : isPlanarHoneycombMesh
@@ -1513,7 +1558,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       <div className="control-group">
         <label htmlFor="divisions">
-          {meshType === 'beamDome' ? t.hemisphereDivisions : isRockMesh ? t.rockDetail : t.divisions}
+          {nl('divisions') ?? (meshType === 'beamDome' ? t.hemisphereDivisions : isRockMesh ? t.rockDetail : t.divisions)}
         </label>
         <input
           id="divisions"
@@ -1544,7 +1589,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {showsWidthDivisions && (
         <div className="control-group">
-          <label htmlFor="widthDivisions">{t.widthDivisions}</label>
+          <label htmlFor="widthDivisions">{nl('widthDivisions') ?? t.widthDivisions}</label>
           <input
             id="widthDivisions"
             type="range"
@@ -1559,7 +1604,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {!hidesThickness && (
         <div className="control-group">
-          <label htmlFor="thickness">{isRockMesh ? t.rockPieceSize : t.thickness}</label>
+          <label htmlFor="thickness">{nl('thickness') ?? (isRockMesh ? t.rockPieceSize : t.thickness)}</label>
           <input
             id="thickness"
             type="range"
@@ -1575,13 +1620,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       <div className="control-group">
         <label htmlFor="length">
-          {meshType === 'debris'
+          {nl('length') ?? (meshType === 'debris'
             ? t.debrisScatter
             : meshType === 'rockRing'
               ? t.rockRingDiameter
               : isSizeLabelMesh
                 ? t.size
-                : t.length}
+                : t.length)}
         </label>
         <input
           id="length"
@@ -1613,7 +1658,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('curve') && (
         <div className="control-group">
-          <label htmlFor="curve">{curveLabel}</label>
+          <label htmlFor="curve">{nl('curve') ?? curveLabel}</label>
           <input
             id="curve"
             type="range"
@@ -1645,7 +1690,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('topCurve') && (
         <div className="control-group">
-          <label htmlFor="topCurve">{meshType === 'debris' ? t.debrisVertical : t.topCurve}</label>
+          <label htmlFor="topCurve">{nl('topCurve') ?? (meshType === 'debris' ? t.debrisVertical : t.topCurve)}</label>
           <input
             id="topCurve"
             type="range"
@@ -1679,7 +1724,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
           <div className="control-group">
             <label htmlFor="taper">
-              {isRockMesh ? t.rockSizeVariation : usesVerticalTaperLabels ? t.taperBottom : t.taperStart}
+              {nl('taper') ?? (isRockMesh ? t.rockSizeVariation : usesVerticalTaperLabels ? t.taperBottom : t.taperStart)}
             </label>
             <input
               id="taper"
@@ -1713,7 +1758,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
       {isEffectControlVisible('spread') && (
         <div className="control-group">
-          <label htmlFor="spread">{spreadLabel}</label>
+          <label htmlFor="spread">{nl('spread') ?? spreadLabel}</label>
           <input
             id="spread"
             type="range"
@@ -1852,7 +1897,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       {isEffectControlVisible('waveCount') && (
         <div className="control-group">
           <label htmlFor="waveCount">
-            {meshType === 'beamDome'
+            {nl('waveCount') ?? (meshType === 'beamDome'
               ? t.waveCountY
               : meshType === 'star'
                 ? t.starPoints
@@ -1860,19 +1905,23 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                   ? t.spiralTurns
                   : isRockMesh
                     ? t.rockCount
-                    : t.waveCount}
+                    : t.waveCount)}
           </label>
           <input
             id="waveCount"
             type="range"
-            min={meshType === 'star' || meshType === 'rockRing' ? '3' : '1'}
-            max={meshType === 'star' ? '12' : isRockMesh ? '48' : '8'}
-            step={meshType === 'star' || isRockMesh ? '1' : '0.25'}
+            min={meshType === 'star' || meshType === 'rockRing' ? '3' : meshType === 'lightningStrip' ? '2' : '1'}
+            max={meshType === 'star' ? '12' : isRockMesh || meshType === 'spikes' ? '48' : meshType === 'crystal' || meshType === 'lightningStrip' ? '24' : meshType === 'cone' ? '16' : meshType === 'chess' ? '5' : '8'}
+            step={meshType === 'star' || isRockMesh || ['crystal', 'spikes', 'lightningStrip', 'cone', 'chess'].includes(meshType) ? '1' : '0.25'}
             value={params.waveCount}
             onChange={(e) => handleChange('waveCount', parseFloat(e.target.value))}
           />
           <span className="value">
-            {meshType === 'star' || isRockMesh ? Math.round(params.waveCount) : params.waveCount.toFixed(2)}
+            {meshType === 'chess'
+              ? (language === 'ja' ? CHESS_PIECE_NAMES_JA : CHESS_PIECE_NAMES_EN)[Math.max(0, Math.min(4, Math.round(params.waveCount) - 1))]
+              : meshType === 'star' || isRockMesh || ['crystal', 'spikes', 'lightningStrip', 'cone'].includes(meshType)
+                ? Math.round(params.waveCount)
+                : params.waveCount.toFixed(2)}
           </span>
         </div>
       )}

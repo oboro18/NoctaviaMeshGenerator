@@ -27,6 +27,7 @@ import {
   getMeshTypeTemplateParams,
   MESH_TYPE_OPTION_VALUES,
 } from '../meshTypeTemplates'
+import { makeDoubleSided } from '../generators/shapeMeshGenerator'
 import './Viewport.css'
 
 const UV_VIEW_PADDING = 1.08
@@ -74,6 +75,11 @@ const THUMBNAIL_INITIAL_ROTATIONS: Partial<Record<EffectMeshType, ThumbnailRotat
   rock: { x: -18, y: 30 },
   debris: { x: -28, y: 20 },
   rockRing: { x: -30, y: 20 },
+  crystal: { x: -15, y: 30 },
+  spikes: { x: -22, y: 30 },
+  lightningStrip: { x: -8, y: 10 },
+  cone: { x: -20, y: 25 },
+  chess: { x: -10, y: 30 },
 }
 
 interface MeshThumbnailItem {
@@ -1357,7 +1363,13 @@ const Viewport: React.FC<ViewportProps> = ({
       case 'rock':
       case 'debris':
       case 'rockRing':
+      case 'crystal':
+      case 'spikes':
+      case 'cone':
+      case 'chess':
         return { type: 'axis', axis: 'y', firstEdge: 'max', secondEdge: 'min' }
+      case 'lightningStrip':
+        return { type: 'uvU', firstEdge: 'max', secondEdge: 'min' }
       default:
         return null
     }
@@ -1441,7 +1453,9 @@ const Viewport: React.FC<ViewportProps> = ({
       selectedMeshType === 'risingSpiralRibbon' ||
       selectedMeshType === 'cylinderSpiralRibbon' ||
       selectedMeshType === 'openCylinder' ||
-      selectedMeshType === 'plane'
+      selectedMeshType === 'plane' ||
+      selectedMeshType === 'cone' ||
+      selectedMeshType === 'lightningStrip'
     ) &&
     shouldDoubleSide
 
@@ -1476,6 +1490,10 @@ const Viewport: React.FC<ViewportProps> = ({
     selectedMeshType: EffectMeshType,
     meshParams: EffectMeshParams
   ): THREE.BufferGeometry => {
+    if (selectedMeshType === 'cone' || selectedMeshType === 'lightningStrip') {
+      return makeDoubleSided(generateEffectMesh(selectedMeshType, meshParams))
+    }
+
     if (selectedMeshType === 'slash') {
       return generateDoubleSidedSlashMesh(meshParams)
     }
