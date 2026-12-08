@@ -76,6 +76,15 @@ export interface UiText {
   debrisVertical: string
   rockRingDiameter: string
   rockRingJitter: string
+  uvScrollSpeedU: string
+  uvScrollSpeedV: string
+  additivePreview: string
+  pieceColor: string
+  pieceColorNote: string
+  batchExport: string
+  batchCount: string
+  batchButton: string
+  batchNote: string
   crystalTip: string
   crystalTilt: string
   sizeVariation: string
@@ -319,6 +328,15 @@ export const uiText: Record<Language, UiText> = {
     debrisVertical: '上下の散らばり',
     rockRingDiameter: '直径',
     rockRingJitter: '位置のばらつき',
+    uvScrollSpeedU: 'スクロール速度 U',
+    uvScrollSpeedV: 'スクロール速度 V',
+    additivePreview: '加算表示（エフェクト風）',
+    pieceColor: 'ピースごとの乱数を頂点カラーに',
+    pieceColorNote: 'R・G・Bに0〜1の乱数が1ピースずつ入ります。UEのマテリアルでVertex Colorを使うと、ピースごとに時間差のディゾルブや色の違いを付けられます。OBJとGLBに含まれます。',
+    batchExport: 'シード違いをまとめて書き出し',
+    batchCount: '個数',
+    batchButton: 'ZIPで書き出す',
+    batchNote: '今の設定のまま、シードだけを1ずつ変えたOBJをZIPにまとめます。',
     crystalTip: '先端の長さ',
     crystalTilt: '広がり（傾き）',
     sizeVariation: 'サイズのばらつき',
@@ -518,6 +536,15 @@ export const uiText: Record<Language, UiText> = {
     debrisVertical: 'Vertical Scatter',
     rockRingDiameter: 'Diameter',
     rockRingJitter: 'Position Jitter',
+    uvScrollSpeedU: 'Scroll Speed U',
+    uvScrollSpeedV: 'Scroll Speed V',
+    additivePreview: 'Additive Preview',
+    pieceColor: 'Per-piece Random in Vertex Color',
+    pieceColorNote: 'Each piece gets a 0-1 random value in RGB. Use Vertex Color in your material to offset dissolves or tint each piece. Included in OBJ and GLB.',
+    batchExport: 'Batch Export by Seed',
+    batchCount: 'Count',
+    batchButton: 'Export ZIP',
+    batchNote: 'Exports OBJs with the seed increased one by one, zipped.',
     crystalTip: 'Tip Length',
     crystalTilt: 'Outward Tilt',
     sizeVariation: 'Size Variation',

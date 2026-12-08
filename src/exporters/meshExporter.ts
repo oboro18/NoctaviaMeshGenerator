@@ -170,6 +170,16 @@ export async function exportAsOBJ(
   }
 }
 
+/** Noctavia: OBJ text for a mesh without downloading (used by the batch export). */
+export function createOBJString(mesh: THREE.Mesh, fileName: string, options: ExportOBJOptions = {}): string {
+  const clonedMesh = cloneMeshForDownload(mesh, fileName)
+  return exportOBJWithDisplayedUVs(clonedMesh, { ...options, objectName: clonedMesh.name })
+}
+
+export function downloadBlob(blob: Blob, fileName: string): void {
+  downloadFile(blob, fileName)
+}
+
 function cloneMeshForExport(mesh: THREE.Mesh): THREE.Mesh {
   const material = Array.isArray(mesh.material)
     ? mesh.material.map((item) => item.clone())
@@ -200,6 +210,9 @@ function exportOBJWithDisplayedUVs(mesh: THREE.Mesh, options: ExportOBJOptions):
   const normals = geometry.getAttribute('normal')
   const uvs = geometry.getAttribute('uv')
   const indices = geometry.index
+  // Noctavia: per-piece values travel as OBJ vertex colors ("v x y z r g b")
+  const pieceColors = geometry.getAttribute('pieceRandom') ? geometry.getAttribute('color') : undefined
+  const mergedColors: string[] = []
   const vertex = new THREE.Vector3()
   const normal = new THREE.Vector3()
   const mergedPositions: THREE.Vector3[] = []
@@ -225,18 +238,20 @@ function exportOBJWithDisplayedUVs(mesh: THREE.Mesh, options: ExportOBJOptions):
           objIndex = mergedPositions.length + 1
           positionIndexByKey.set(positionKey, objIndex)
           mergedPositions.push(vertex.clone())
+          if (pieceColors) mergedColors.push(` ${pieceColors.getX(i)} ${pieceColors.getY(i)} ${pieceColors.getZ(i)}`)
         }
 
         positionObjIndices[i] = objIndex
       } else {
         positionObjIndices[i] = i + 1
         mergedPositions.push(vertex.clone())
+        if (pieceColors) mergedColors.push(` ${pieceColors.getX(i)} ${pieceColors.getY(i)} ${pieceColors.getZ(i)}`)
       }
     }
 
-    for (const mergedPosition of mergedPositions) {
-      output += `v ${mergedPosition.x} ${mergedPosition.y} ${mergedPosition.z}\n`
-    }
+    mergedPositions.forEach((mergedPosition, index) => {
+      output += `v ${mergedPosition.x} ${mergedPosition.y} ${mergedPosition.z}${mergedColors[index] ?? ''}\n`
+    })
   }
 
   if (uvs) {

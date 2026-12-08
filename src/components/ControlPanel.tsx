@@ -9,6 +9,7 @@ import type {
 import { uiText, type Language } from '../i18n'
 import { NOCTAVIA_MESH_DEFAULT_PARAMS, ROCK_MESH_TYPES } from '../noctaviaMeshDefaults'
 import { CHESS_PIECE_NAMES_EN, CHESS_PIECE_NAMES_JA } from '../generators/shapeMeshGenerator'
+import { createZip, extras, getGeometryFactory, PIECE_COLOR_MESH_TYPES, useExtras } from '../noctaviaExtras'
 import './ControlPanel.css'
 
 const SLASH_DEFAULT_PARAMS: EffectMeshParams = {
@@ -1451,6 +1452,44 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     window.addEventListener('pointerup', handlePointerUp)
   }
 
+  const extraState = useExtras()
+  const [batchCount, setBatchCount] = useState(5)
+  const showsPieceColor = PIECE_COLOR_MESH_TYPES.has(meshType)
+  const handleBatchExport = async () => {
+    const factory = getGeometryFactory()
+    if (!mesh || !factory) {
+      alert(t.exportWaiting)
+      return
+    }
+    setIsExporting(true)
+    try {
+      const timestamp = createLocalTimestamp(new Date())
+      const files: Array<{ name: string; text: string }> = []
+      const baseSeed = Math.floor(params.seed ?? 0)
+      for (let k = 0; k < batchCount; k++) {
+        const seed = baseSeed + k
+        const geometry = factory({ ...params, seed })
+        const variant = new THREE.Mesh(geometry, mesh.material)
+        variant.quaternion.copy(mesh.quaternion)
+        variant.scale.copy(mesh.scale)
+        const name = `${meshType}-seed${seed}`
+        files.push({
+          name: `${name}.obj`,
+          text: meshExporter.createOBJString(variant, name, {
+            mergeSharedPositions: mirrorZ || doubleSided || meshType === 'beamDome',
+          }),
+        })
+        geometry.dispose()
+      }
+      meshExporter.downloadBlob(createZip(files), `${meshType}-seeds-${baseSeed}-${baseSeed + batchCount - 1}-${timestamp}.zip`)
+    } catch (error) {
+      console.error('Batch export error:', error)
+      alert(`${t.exportFailed}: ${error instanceof Error ? error.message : t.unknownError}`)
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   const handleExport = async (format: 'fbx' | 'glb' | 'gltf' | 'obj' | 'honeycombJson') => {
     if (!mesh) {
       alert(t.exportWaiting)
@@ -2173,6 +2212,46 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
       </div>
 
+      <div className="control-group">
+        <label htmlFor="uvScrollU">{t.uvScrollSpeedU}</label>
+        <input
+          id="uvScrollU"
+          type="range"
+          min="-2"
+          max="2"
+          step="0.05"
+          value={extraState.uvScrollU}
+          onChange={(e) => extras.set({ uvScrollU: parseFloat(e.target.value) })}
+        />
+        <span className="value">{extraState.uvScrollU.toFixed(2)}</span>
+      </div>
+      <div className="control-group">
+        <label htmlFor="uvScrollV">{t.uvScrollSpeedV}</label>
+        <input
+          id="uvScrollV"
+          type="range"
+          min="-2"
+          max="2"
+          step="0.05"
+          value={extraState.uvScrollV}
+          onChange={(e) => extras.set({ uvScrollV: parseFloat(e.target.value) })}
+        />
+        <span className="value">{extraState.uvScrollV.toFixed(2)}</span>
+      </div>
+      <div className="control-group toggle-row">
+        <span>{t.additivePreview}</span>
+        <button
+          type="button"
+          className={`toggle-btn ${extraState.additivePreview ? 'active' : ''}`}
+          onClick={() => {
+            extras.set({ additivePreview: !extraState.additivePreview })
+            if (!extraState.additivePreview && !showTextureIn3D) setShowTextureIn3D(true)
+          }}
+        >
+          {extraState.additivePreview ? t.on : t.off}
+        </button>
+      </div>
+
       <div className="control-group texture-control">
         <input
           ref={textureFileInputRef}
@@ -2544,6 +2623,22 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
       )}
 
+      {showsPieceColor && (
+        <div className="control-group">
+          <div className="toggle-row">
+            <span>{t.pieceColor}</span>
+            <button
+              type="button"
+              className={`toggle-btn ${params.pieceColor ? 'active' : ''}`}
+              onClick={() => setParams({ ...params, pieceColor: !params.pieceColor })}
+            >
+              {params.pieceColor ? t.on : t.off}
+            </button>
+          </div>
+          <p style={{ fontSize: '11px', color: '#9b88b8', margin: '6px 0 0', lineHeight: 1.5 }}>{t.pieceColorNote}</p>
+        </div>
+      )}
+
       <div className="export-section">
         <h3>{t.export}</h3>
         <div className="debug-info" style={{ fontSize: '11px', color: '#888', marginBottom: '8px' }}>
@@ -2560,6 +2655,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           </button>
           <button
             className="export-btn glb-btn"
+            style={showsPieceColor && params.pieceColor ? { display: 'block' } : undefined}
             onClick={() => handleExport('glb')}
             disabled={isExporting || !mesh}
             title={t.downloadAsGLB}
@@ -2597,6 +2693,33 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           )}
         </div>
         {isExporting && <p className="exporting-message">{t.exporting}</p>}
+        <div className="control-group" style={{ marginTop: '14px' }}>
+          <label htmlFor="batchCount">{t.batchExport}</label>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <select
+              id="batchCount"
+              className="mesh-type-select"
+              value={batchCount}
+              onChange={(e) => setBatchCount(parseInt(e.target.value))}
+              aria-label={t.batchCount}
+              style={{ flex: '0 0 90px' }}
+            >
+              {[3, 5, 10, 20].map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="export-btn obj-btn"
+              style={{ flex: 1, marginTop: 0 }}
+              onClick={handleBatchExport}
+              disabled={isExporting || !mesh}
+            >
+              {t.batchButton}
+            </button>
+          </div>
+          <p style={{ fontSize: '11px', color: '#9b88b8', margin: '6px 0 0', lineHeight: 1.5 }}>{t.batchNote}</p>
+        </div>
       </div>
 
       {isLegalPanelOpen && (

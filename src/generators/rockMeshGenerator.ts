@@ -36,6 +36,7 @@ export function generateRockMesh(params: EffectMeshParams): THREE.BufferGeometry
     seed: Math.floor(params.seed),
   }
   const builder = new FacetedBuilder()
+  builder.piece = createRandom(shape.seed * 31 + 7)()
   builder.addRock(shape, { position: new THREE.Vector3(), rotation: new THREE.Euler() }, true)
   return builder.build()
 }
@@ -58,6 +59,7 @@ export function generateDebrisMesh(params: EffectMeshParams): THREE.BufferGeomet
     const angle = random() * Math.PI * 2
     const distance = Math.sqrt(random()) * scatterRadius
     const size = baseSize * THREE.MathUtils.lerp(1, 0.35 + random() * 0.65, sizeVariation)
+    builder.piece = random()
     builder.addRock(
       {
         size,
@@ -101,6 +103,7 @@ export function generateRockRingMesh(params: EffectMeshParams): THREE.BufferGeom
     const angle = ((i + (random() - 0.5) * 0.6 * jitter) / count) * Math.PI * 2
     const radius = ringRadius * (1 + (random() - 0.5) * 0.3 * jitter)
     const size = baseSize * THREE.MathUtils.lerp(1, 0.45 + random() * 0.55, sizeVariation)
+    builder.piece = random()
     builder.addRock(
       {
         size,
@@ -129,6 +132,9 @@ function getDetail(params: EffectMeshParams): number {
 class FacetedBuilder {
   private positions: number[] = []
   private uvs: number[] = []
+  private pieces: number[] = []
+  /** per-piece random value (0..1), written to the pieceRandom attribute */
+  piece = 0
 
   addRock(shape: RockShape, placement: RockPlacement, sitOnGround: boolean): void {
     const { vertices, triangles } = createRockVertices(shape)
@@ -161,6 +167,7 @@ class FacetedBuilder {
 
       for (const vertex of [a, b, c]) {
         this.positions.push(vertex.x, vertex.y, vertex.z)
+        this.pieces.push(this.piece)
         // Box projection: pick the plane facing the triangle most directly.
         if (ay >= ax && ay >= az) {
           this.uvs.push(vertex.x * uvScale + 0.5, vertex.z * uvScale + 0.5)
@@ -181,6 +188,7 @@ class FacetedBuilder {
 
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.positions), 3))
     geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uvs), 2))
+    geometry.setAttribute('pieceRandom', new THREE.BufferAttribute(new Float32Array(this.pieces), 1))
     geometry.setIndex(new THREE.BufferAttribute(indices, 1))
     geometry.computeVertexNormals()
     return geometry

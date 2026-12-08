@@ -28,6 +28,7 @@ import {
   MESH_TYPE_OPTION_VALUES,
 } from '../meshTypeTemplates'
 import { makeDoubleSided } from '../generators/shapeMeshGenerator'
+import { extras, setGeometryFactory, useExtras } from '../noctaviaExtras'
 import './Viewport.css'
 
 const UV_VIEW_PADDING = 1.08
@@ -37,7 +38,6 @@ const FRONT_SURFACE_COLOR = 0xb98cff
 const FRONT_SURFACE_EMISSIVE = 0x4a2386
 const BACK_SURFACE_COLOR = 0xff4f8b
 const BACK_SURFACE_EMISSIVE = 0x66152d
-const UV_SCROLL_SPEED = 0.35
 const THUMBNAIL_CAMERA_SIZE = 1.55
 const DEFAULT_VERTEX_ALPHA_RANGE = 0.5
 const PIVOT_RING_OBJECT_NAME = 'pivot-camera-facing-ring'
@@ -188,6 +188,7 @@ const Viewport: React.FC<ViewportProps> = ({
   const uvWireframeRef = useRef<THREE.Group | null>(null)
   const uvBackgroundRef = useRef<THREE.Mesh | null>(null)
   const checkerTextureRef = useRef<THREE.Texture | null>(null)
+  const { additivePreview } = useExtras()
   const uploadedTextureRef = useRef<THREE.Texture | null>(null)
   const showUVRef = useRef(showUV)
   const showSurfaceTextureRef = useRef(showUV || showTextureIn3D)
@@ -801,6 +802,10 @@ const Viewport: React.FC<ViewportProps> = ({
         mat.map = shouldShowSurfaceTexture ? texture : null
         mat.emissiveMap = shouldShowSurfaceTexture ? texture : null
         applySurfaceAppearance(mat, isFrontSurface, shouldShowSurfaceTexture, useVertexAlpha)
+        const additive = additivePreview && shouldShowSurfaceTexture
+        mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending
+        mat.depthWrite = !additive
+        mat.transparent = additive || shouldShowSurfaceTexture || useVertexAlpha
         mat.polygonOffset = wireframe
         mat.needsUpdate = true
       }
@@ -823,7 +828,7 @@ const Viewport: React.FC<ViewportProps> = ({
     if (meshWireframeRef.current) {
       meshWireframeRef.current.visible = wireframe
     }
-  }, [wireframe, showUV, showTextureIn3D])
+  }, [wireframe, showUV, showTextureIn3D, additivePreview])
 
   const configurePreviewTexture = (texture: THREE.Texture) => {
     texture.flipY = false
@@ -858,11 +863,14 @@ const Viewport: React.FC<ViewportProps> = ({
 
   const scrollPreviewTexture = (deltaSeconds: number) => {
     const texture = getPreviewTexture()
-    texture.offset.y = wrapUnit(texture.offset.y + deltaSeconds * UV_SCROLL_SPEED)
+    const { uvScrollU, uvScrollV } = extras.get()
+    texture.offset.x = wrapUnit(texture.offset.x + deltaSeconds * uvScrollU)
+    texture.offset.y = wrapUnit(texture.offset.y + deltaSeconds * uvScrollV)
   }
 
   const resetPreviewTextureScroll = () => {
     const texture = getPreviewTexture()
+    texture.offset.x = 0
     texture.offset.y = 0
   }
 
@@ -1225,6 +1233,12 @@ const Viewport: React.FC<ViewportProps> = ({
     })
   }
 
+  // Noctavia: let the panel build geometry exactly like the preview (batch export)
+  useEffect(() => {
+    setGeometryFactory((nextParams) => createEffectGeometry(meshType, nextParams, uvRotation, mirrorZ, doubleSided, crossMesh, pivot))
+    return () => setGeometryFactory(null)
+  }, [meshType, uvRotation, mirrorZ, doubleSided, crossMesh, pivot])
+
   const createEffectGeometry = (
     selectedMeshType: EffectMeshType,
     meshParams: EffectMeshParams,
@@ -1270,9 +1284,21 @@ const Viewport: React.FC<ViewportProps> = ({
     meshParams: EffectMeshParams
   ) => {
     const alphaProfile = getVertexAlphaProfile(selectedMeshType)
+    // Noctavia: per-piece random value -> vertex color RGB (alpha keeps the vertex alpha gradient)
+    const pieceAttr = meshParams.pieceColor ? geometry.getAttribute('pieceRandom') : undefined
+    const writePieceOnly = () => {
+      if (!pieceAttr) return false
+      const colors = new Float32Array(pieceAttr.count * 4)
+      for (let i = 0; i < pieceAttr.count; i++) {
+        const v = pieceAttr.getX(i)
+        colors.set([v, v, v, 1], i * 4)
+      }
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4))
+      return true
+    }
 
     if (!alphaProfile || !(meshParams.vertexAlphaEnabled ?? false)) {
-      geometry.deleteAttribute('color')
+      if (!writePieceOnly()) geometry.deleteAttribute('color')
       return
     }
 
@@ -1291,7 +1317,7 @@ const Viewport: React.FC<ViewportProps> = ({
     const effectiveFirstAlphaStrength = firstAlphaRange <= 0 ? 0 : firstAlphaStrength
     const effectiveSecondAlphaStrength = secondAlphaRange <= 0 ? 0 : secondAlphaStrength
     if (effectiveFirstAlphaStrength <= 0 && effectiveSecondAlphaStrength <= 0) {
-      geometry.deleteAttribute('color')
+      if (!writePieceOnly()) geometry.deleteAttribute('color')
       return
     }
 
@@ -1323,9 +1349,10 @@ const Viewport: React.FC<ViewportProps> = ({
       const alpha = Math.min(alphaFromFirst, alphaFromSecond)
       const offset = i * 4
 
-      colors[offset] = 1
-      colors[offset + 1] = 1
-      colors[offset + 2] = 1
+      const pieceValue = pieceAttr ? pieceAttr.getX(i) : 1
+      colors[offset] = pieceValue
+      colors[offset + 1] = pieceValue
+      colors[offset + 2] = pieceValue
       colors[offset + 3] = alpha
     }
 

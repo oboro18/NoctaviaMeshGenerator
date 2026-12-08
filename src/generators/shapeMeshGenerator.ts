@@ -28,10 +28,14 @@ function createRandom(seed: number): () => number {
 class FacetBuilder {
   positions: number[] = []
   uvs: number[] = []
+  pieces: number[] = []
+  /** per-piece random value (0..1), written to the pieceRandom attribute */
+  piece = 0
 
   tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, ua: Vec2, ub: Vec2, uc: Vec2): void {
     this.positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
     this.uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1])
+    this.pieces.push(this.piece, this.piece, this.piece)
   }
 
   quad(b0: THREE.Vector3, t0: THREE.Vector3, b1: THREE.Vector3, t1: THREE.Vector3, ub0: Vec2, ut0: Vec2, ub1: Vec2, ut1: Vec2): void {
@@ -47,6 +51,7 @@ class FacetBuilder {
     for (let i = 0; i < count; i++) index[i] = i
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.positions), 3))
     geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uvs), 2))
+    geometry.setAttribute('pieceRandom', new THREE.BufferAttribute(new Float32Array(this.pieces), 1))
     geometry.setIndex(new THREE.BufferAttribute(index, 1))
     geometry.computeVertexNormals()
     return geometry
@@ -171,6 +176,7 @@ export function generateCrystalMesh(params: EffectMeshParams): THREE.BufferGeome
       dir = new THREE.Vector3(random() - 0.5, 0, random() - 0.5)
     }
     const m = placement(position, random() * Math.PI * 2, dir, tilt, scale)
+    b.piece = random()
     addCrystal(b, sides, height, width * 0.5, tipRatio, m, random)
   }
   return b.build()
@@ -226,6 +232,7 @@ export function generateSpikesMesh(params: EffectMeshParams): THREE.BufferGeomet
     // local +X (bend direction) faces outward
     const yaw = -angle
     const m = placement(dir.clone().multiplyScalar(dist), yaw, dir, tilt, 1)
+    b.piece = random()
     addSpike(b, sides, h, w * 0.5, bend, m)
   }
   return b.build()

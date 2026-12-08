@@ -56,6 +56,8 @@ export interface EffectMeshParams {
   spread: number
   bottomSpread?: number
   vertexAlphaEnabled?: boolean
+  /** Noctavia: write a per-piece random value into vertex color RGB (rock-like meshes) */
+  pieceColor?: boolean
   topAlpha?: number
   bottomAlpha?: number
   alphaRange?: number
