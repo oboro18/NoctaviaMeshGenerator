@@ -386,14 +386,14 @@ function chessProfile(piece: number): ProfilePoint[] {
   }
 }
 
-function boxGeometry(min: THREE.Vector3, max: THREE.Vector3): THREE.BufferGeometry {
+function boxGeometry(min: THREE.Vector3, max: THREE.Vector3, uvOf?: (p: THREE.Vector3, out: THREE.Vector3) => Vec2): THREE.BufferGeometry {
   const b = new FacetBuilder()
   const c = (x: number, y: number, z: number) => new THREE.Vector3(x ? max.x : min.x, y ? max.y : min.y, z ? max.z : min.z)
   // corners in order around the face; triangles are flipped if needed so they face `out`
   const face = (q: THREE.Vector3[], out: THREE.Vector3) => {
     const n = new THREE.Vector3().subVectors(q[1], q[0]).cross(new THREE.Vector3().subVectors(q[2], q[0]))
     const pts = n.dot(out) >= 0 ? q : [q[0], q[3], q[2], q[1]]
-    const uv: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const uv: Vec2[] = uvOf ? pts.map((p) => uvOf(p, out)) : [[0, 0], [1, 0], [1, 1], [0, 1]]
     b.tri(pts[0], pts[1], pts[2], uv[0], uv[1], uv[2])
     b.tri(pts[0], pts[2], pts[3], uv[0], uv[2], uv[3])
   }
@@ -408,16 +408,39 @@ function boxGeometry(min: THREE.Vector3, max: THREE.Vector3): THREE.BufferGeomet
 
 export function generateChessMesh(
   params: EffectMeshParams,
-  createGrid: (l: number, w: number, f: (u: number, v: number, i: number) => THREE.Vector3) => THREE.BufferGeometry
+  createGridRows: (uRows: number[], w: number, f: (u: number, v: number, i: number) => THREE.Vector3) => THREE.BufferGeometry
 ): THREE.BufferGeometry {
   const piece = THREE.MathUtils.clamp(Math.round(params.waveCount), 1, 5)
   const radial = THREE.MathUtils.clamp(Math.round(params.divisions), 8, 96)
-  const profile = chessProfile(piece)
-  const top = piece === 5 ? 1.12 : Math.max(...profile.map((p) => p.y))
+  const source = chessProfile(piece)
+  const top = piece === 5 ? 1.12 : Math.max(...source.map((p) => p.y))
   const H = Math.max(params.length, 0.05) / top
   const W = H * Math.max(params.thickness, 0.05)
 
-  const lathe = createGrid(profile.length - 1, radial, (_u, v, i) => {
+  // UV U follows the real length along the silhouette (world units), so every band of the
+  // piece gets texture in proportion to its size instead of one row per profile point.
+  const world = source.map((p) => new THREE.Vector2(p.r * W, p.y * H))
+  const cumulative = [0]
+  for (let i = 1; i < world.length; i++) cumulative.push(cumulative[i - 1] + world[i].distanceTo(world[i - 1]))
+  const total = Math.max(cumulative[cumulative.length - 1], 1e-6)
+
+  // Duplicate sharp corners so shading stays crisp there (same position and UV, split normals).
+  const profile: ProfilePoint[] = []
+  const uRows: number[] = []
+  for (let i = 0; i < source.length; i++) {
+    profile.push(source[i])
+    uRows.push(cumulative[i] / total)
+    if (i > 0 && i < source.length - 1) {
+      const d0 = world[i].clone().sub(world[i - 1]).normalize()
+      const d1 = world[i + 1].clone().sub(world[i]).normalize()
+      if (d0.dot(d1) < Math.cos(THREE.MathUtils.degToRad(40))) {
+        profile.push(source[i])
+        uRows.push(cumulative[i] / total)
+      }
+    }
+  }
+
+  const lathe = createGridRows(uRows, radial, (_u, v, i) => {
     const p = profile[i]
     const phi = v * Math.PI * 2
     let y = p.y
@@ -428,9 +451,17 @@ export function generateChessMesh(
   lathe.computeVertexNormals()
   if (piece !== 5) return lathe
 
+  // King's cross: planar UVs at the same texel density as the lathe, placed just past its top.
   const s = (x: number) => x * W
-  const crossV = boxGeometry(new THREE.Vector3(s(-0.035), 0.89 * H, s(-0.035)), new THREE.Vector3(s(0.035), 1.12 * H, s(0.035)))
-  const crossH = boxGeometry(new THREE.Vector3(s(-0.11), 0.985 * H, s(-0.035)), new THREE.Vector3(s(0.11), 1.045 * H, s(0.035)))
+  const yBase = 0.89 * H
+  const uvOf = (p: THREE.Vector3, out: THREE.Vector3): Vec2 => {
+    const along = (p.y - yBase) / total
+    const across = Math.abs(out.x) > 0.5 ? p.z / total : Math.abs(out.y) > 0.5 ? p.z / total : p.x / total
+    const alongY = Math.abs(out.y) > 0.5 ? p.x / total : along
+    return [1.02 + alongY, 0.5 + across]
+  }
+  const crossV = boxGeometry(new THREE.Vector3(s(-0.035), yBase, s(-0.035)), new THREE.Vector3(s(0.035), 1.12 * H, s(0.035)), uvOf)
+  const crossH = boxGeometry(new THREE.Vector3(s(-0.11), 0.985 * H, s(-0.035)), new THREE.Vector3(s(0.11), 1.045 * H, s(0.035)), uvOf)
   return mergeGeometries([lathe, crossV, crossH])
 }
 

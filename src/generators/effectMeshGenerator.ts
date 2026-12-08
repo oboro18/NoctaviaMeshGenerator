@@ -178,7 +178,7 @@ export function generateEffectMesh(
     case 'cone':
       return generateConeMesh(params, (l, w, f) => createGridGeometry(l, w, f))
     case 'chess':
-      return generateChessMesh(params, (l, w, f) => createGridGeometry(l, w, (u, v, i) => f(u, v, i)))
+      return generateChessMesh(params, (rows, w, f) => createGridGeometryFromURows(rows, w, (u, v, i) => f(u, v, i)))
     case 'slash':
     default:
       return generateSlashEffectMesh(params)
