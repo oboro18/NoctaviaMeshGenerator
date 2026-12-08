@@ -3,9 +3,10 @@ import * as THREE from 'three'
 import Viewport from './components/Viewport'
 import ControlPanel from './components/ControlPanel'
 import type { EffectMeshParams, EffectMeshType } from './generators/effectMeshGenerator'
-import type { Language } from './i18n'
+import { uiText, type Language } from './i18n'
 import { getMeshTypeTemplateOptions, getMeshTypeTemplateParams } from './meshTypeTemplates'
 import './App.css'
+import './noctaviaTheme.css'
 
 interface PivotParams {
   x: number
@@ -168,6 +169,19 @@ const App: React.FC = () => {
           onMeshReady={handleMeshReady}
           onMeshTypeSelect={(nextMeshType) => handleMeshTypeTemplateSelect(nextMeshType, true)}
         />
+        {!showMeshTypeGrid && (
+          <div className="nv-hud" aria-hidden="true">
+            <div className="nv-hud-brand">
+              <p className="nv-word"><b>Noctavia</b> Mesh</p>
+              <p className="nv-sub">Effect mesh generator</p>
+            </div>
+            <div className="nv-hud-type">
+              <span className="nv-type-id">{meshType.replace(/([A-Z])/g, ' $1').toUpperCase()}</span>
+              <span className="nv-type-name">{uiText[language].meshTypes[meshType]}</span>
+            </div>
+            <i className="nv-corner tl" /><i className="nv-corner tr" /><i className="nv-corner bl" /><i className="nv-corner br" />
+          </div>
+        )}
       </div>
       <button
         type="button"
