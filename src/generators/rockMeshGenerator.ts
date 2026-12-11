@@ -6,8 +6,13 @@ import type { EffectMeshParams } from './effectMeshGenerator'
 //   rock      : a single rock (also works as a big shard)
 //   debris    : scattered low-poly shards for explosions / impacts
 //   rockRing  : rocks placed in a ring to hide the base of an effect
-// Rocks are faceted (each triangle has its own vertices) with box-projected UVs,
-// so tiling rock / noise textures can be applied directly.
+// Rocks are faceted (each triangle has its own vertices).
+// UVs use an octahedral projection of each rock's own (undisplaced) sphere direction:
+//   - the whole rock fits in 0..1 once, so every rock dissolves the same way
+//   - the upper half is one continuous patch (no seams); the only seams are
+//     4 short lines on the underside, which is usually hidden or clipped
+//   - distance from the UV centre follows height (top = centre, bottom = corners),
+//     so a diamond gradient texture gives a top-to-bottom dissolve
 // ---------------------------------------------------------------------------
 
 interface RockShape {
@@ -137,7 +142,7 @@ class FacetedBuilder {
   piece = 0
 
   addRock(shape: RockShape, placement: RockPlacement, sitOnGround: boolean): void {
-    const { vertices, triangles } = createRockVertices(shape)
+    const { vertices, directions, triangles } = createRockVertices(shape)
 
     if (sitOnGround) {
       let minY = Infinity
@@ -151,31 +156,20 @@ class FacetedBuilder {
       new THREE.Vector3(1, 1, 1)
     )
     const world = vertices.map((vertex) => vertex.clone().applyMatrix4(matrix))
-    const uvScale = 1 / Math.max(shape.size, 0.01)
-    const edgeA = new THREE.Vector3()
-    const edgeB = new THREE.Vector3()
-    const normal = new THREE.Vector3()
+    const centroid = new THREE.Vector3()
 
     for (const [ia, ib, ic] of triangles) {
-      const a = world[ia]
-      const b = world[ib]
-      const c = world[ic]
-      normal.crossVectors(edgeA.subVectors(b, a), edgeB.subVectors(c, a))
-      const ax = Math.abs(normal.x)
-      const ay = Math.abs(normal.y)
-      const az = Math.abs(normal.z)
+      // One fold quadrant per triangle so triangles on the underside never straddle a seam.
+      centroid.copy(directions[ia]).add(directions[ib]).add(directions[ic])
+      const signX = centroid.x >= 0 ? 1 : -1
+      const signZ = centroid.z >= 0 ? 1 : -1
 
-      for (const vertex of [a, b, c]) {
+      for (const index of [ia, ib, ic]) {
+        const vertex = world[index]
         this.positions.push(vertex.x, vertex.y, vertex.z)
         this.pieces.push(this.piece)
-        // Box projection: pick the plane facing the triangle most directly.
-        if (ay >= ax && ay >= az) {
-          this.uvs.push(vertex.x * uvScale + 0.5, vertex.z * uvScale + 0.5)
-        } else if (ax >= az) {
-          this.uvs.push(vertex.z * uvScale + 0.5, vertex.y * uvScale + 0.5)
-        } else {
-          this.uvs.push(vertex.x * uvScale + 0.5, vertex.y * uvScale + 0.5)
-        }
+        const [u, v] = octahedralUV(directions[index], signX, signZ)
+        this.uvs.push(u, v)
       }
     }
   }
@@ -195,8 +189,30 @@ class FacetedBuilder {
   }
 }
 
+/**
+ * Octahedral mapping of a unit direction into 0..1.
+ * Upper hemisphere -> inner diamond (continuous). Lower hemisphere folds out to the corners;
+ * signX / signZ pick the corner so a whole triangle stays in one quadrant.
+ */
+function octahedralUV(direction: THREE.Vector3, signX: number, signZ: number): [number, number] {
+  const sum = Math.abs(direction.x) + Math.abs(direction.y) + Math.abs(direction.z) || 1
+  const x = direction.x / sum
+  const y = direction.y / sum
+  const z = direction.z / sum
+  let px = x
+  let pz = z
+  if (y < 0) {
+    // Fold for the chosen quadrant, written linearly so it also extends smoothly past the
+    // quadrant edge (a triangle crossing x = 0 or z = 0 keeps its shape instead of collapsing).
+    px = signX * (1 - signZ * z)
+    pz = signZ * (1 - signX * x)
+  }
+  return [px * 0.5 + 0.5, pz * 0.5 + 0.5]
+}
+
 function createRockVertices(shape: RockShape): {
   vertices: THREE.Vector3[]
+  directions: THREE.Vector3[]
   triangles: Array<[number, number, number]>
 } {
   const base = new THREE.IcosahedronGeometry(1, shape.detail)
@@ -236,6 +252,7 @@ function createRockVertices(shape: RockShape): {
   const detailAmount = shape.roughness * 0.22
   const radius = shape.size * 0.5
 
+  const directions = vertices.map((vertex) => vertex.clone().normalize())
   for (const vertex of vertices) {
     const direction = vertex.clone().normalize()
     const lump = fbm(direction.clone().multiplyScalar(1.3).add(offset), 2)
@@ -256,7 +273,7 @@ function createRockVertices(shape: RockShape): {
     for (const vertex of vertices) vertex.y = Math.max(vertex.y, cutY)
   }
 
-  return { vertices, triangles }
+  return { vertices, directions, triangles }
 }
 
 function createRandom(seed: number): () => number {
